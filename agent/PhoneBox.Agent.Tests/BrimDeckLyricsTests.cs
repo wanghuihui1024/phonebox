@@ -64,6 +64,9 @@ public sealed class BrimDeckLyricsTests : IDisposable
     [InlineData("12月16日 星期三", false)]
     [InlineData("Instrumental", false)]
     [InlineData("正在加载歌词…", false)]
+    [InlineData("曲：김도훈", false)] // a song's credits
+    [InlineData("作词: 张三", false)]
+    [InlineData("编曲：李四", false)]
     [InlineData("满溢的幸福快要装不下", true)]
     [InlineData("I know that it wouldn't be right", true)]
     [InlineData("你要相信 2026", true)]
@@ -78,6 +81,17 @@ public sealed class BrimDeckLyricsTests : IDisposable
         Assert.True(BrimDeckLyrics.IsAboutTrack("尘外归舟 - 青花瓷（粤语版DJ）", media));
         Assert.True(BrimDeckLyrics.IsAboutTrack("尘外归舟", media));
         Assert.False(BrimDeckLyrics.IsAboutTrack("这颗心 已属于你", media));
+    }
+
+    [Fact]
+    public void ShortNamesTogetherAreStillTheTrack()
+    {
+        // a five-letter title and a three-letter artist: each is too short to be recognised on its own, together they are
+        // the bar's "Title, Artist" of the song ("还我千般爱 - 方伊琪")
+        var media = Track(title: "还我千般爱", artist: "方伊琪");
+        Assert.True(BrimDeckLyrics.IsAboutTrack("还我千般爱, 方伊琪", media));
+        Assert.True(BrimDeckLyrics.IsAboutTrack("还我千般爱 - 方伊琪", media));
+        Assert.False(BrimDeckLyrics.IsAboutTrack("我给你千次万次的爱", media));
     }
 
     // ---------------------------------------------------------------- the answer
@@ -160,6 +174,33 @@ public sealed class BrimDeckLyricsTests : IDisposable
         // the bar shows a line, but this widget asks LRCLIB: the search goes out, and the bar is not read
         Assert.Equal("notfound", (await lyrics.ForAsync(Track(), null, "p/w", CancellationToken.None)).Status);
         Assert.NotEmpty(lrclib.Asked);
+    }
+
+    /// <summary>A Custom HTML frame on an enabled page that asks for the bar's line itself.</summary>
+    private ConfigStore ConfigHtml(string lyricsSource)
+    {
+        var path = Path.Combine(_dir, $"cfg-html-{lyricsSource}.json");
+        File.WriteAllText(path, $$$"""{"pages":[{"id":"p","title":"P","enabled":true,"widgets":[{"id":"w","type":"html","x":0,"y":0,"w":12,"h":2,"options":{"url":"http://127.0.0.1:8782/","lyricsSource":"{{{lyricsSource}}}"}}]}]}""");
+        return new ConfigStore(path);
+    }
+
+    [Fact]
+    public async Task ACustomHtmlFrameCanAskForTheBarsLine()
+    {
+        var lrclib = new Lrclib();
+        var brim = new BrimDeckLyrics(new Bar("这颗心 已属于你"), NullLogger<BrimDeckLyrics>.Instance, () => 1_000) { AutoPoll = false };
+        using var lyrics = new LyricsService(ConfigHtml("brimdeck"), NullLogger<LyricsService>.Instance, lrclib, brim: brim);
+        Assert.Equal("ok", (await lyrics.ForAsync(Track(posMs: 5_000), null, "p/w", CancellationToken.None)).Status);
+        Assert.Empty(lrclib.Asked);
+    }
+
+    [Fact]
+    public async Task ACustomHtmlFrameWithoutItsOwnSourceGetsNothing()
+    {
+        var brim = new BrimDeckLyrics(new Bar("这颗心 已属于你"), NullLogger<BrimDeckLyrics>.Instance, () => 1_000) { AutoPoll = false };
+        using var lyrics = new LyricsService(ConfigHtml(""), NullLogger<LyricsService>.Instance, new Lrclib(), brim: brim);
+        // no source of its own: the database is the default, and a frame is never looked up for it
+        Assert.Equal("off", (await lyrics.ForAsync(Track(), null, "p/w", CancellationToken.None)).Status);
     }
 
     [Fact]

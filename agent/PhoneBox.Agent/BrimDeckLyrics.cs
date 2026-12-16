@@ -68,9 +68,15 @@ public sealed partial class BrimDeckLyrics
     /// <summary>Whether the bar is read in the background while something asks; a test reads it itself.</summary>
     internal bool AutoPoll { get; set; } = true;
 
-    /// <summary>The lyrics source the asking widget chose: <see cref="Source"/> for the music bar, otherwise the database.</summary>
+    /// <summary>
+    /// The lyrics source the asking widget chose: <see cref="Source"/> for the music bar, otherwise the database. A Synced
+    /// lyrics widget says so with its own <c>source</c>; a Custom HTML frame that draws the bar's line itself says so with
+    /// <c>lyricsSource</c>, since it has no <c>source</c> of its own.
+    /// </summary>
     public static string SourceOf(AgentConfig c, string? deviceId, string? widget) =>
-        PanelWidgets.Find(c, deviceId, widget, "lyrics")?.Str("source") is { Length: > 0 } source ? source : DefaultSource;
+        PanelWidgets.Find(c, deviceId, widget, "lyrics")?.Str("source") is { Length: > 0 } own ? own
+        : PanelWidgets.Find(c, deviceId, widget, "html")?.Str("lyricsSource") is { Length: > 0 } frame ? frame
+        : DefaultSource;
 
     /// <summary>The lines of the track playing now, as the asking widget shows them.</summary>
     public LyricsResult For(MediaSnapshot? media)
@@ -174,6 +180,12 @@ public sealed partial class BrimDeckLyrics
         static bool Same(string a, string b) => a.Length > 0 && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
         var t = Flat(text);
         if (t.Length == 0) return true;
+        // the bar's "Title, Artist" and "Title - Artist" of a song whose names are short: together they are the track, one
+        // of them alone is not ("还我千般爱, 方伊琪")
+        var title = Flat(media.Title);
+        var artist = Flat(media.Artist);
+        if (title.Length >= 2 && artist.Length >= 2 &&
+            t.Contains(title, StringComparison.Ordinal) && t.Contains(artist, StringComparison.Ordinal)) return true;
         // long enough to be a name of its own, not a word of a line: a 3-letter title would match half the lyrics
         foreach (var field in new[] { media.Title, media.Artist, media.Album })
         {
@@ -186,8 +198,8 @@ public sealed partial class BrimDeckLyrics
         return false;
     }
 
-    // the bar's other texts, and the notes it shows in place of a line
-    [GeneratedRegex(@"claude|codex|配额环|·|・|^\d{1,3}:\d{2}(:\d{2})?$|^\d+\s*(°C|°F|℃)$|^[\d\s%|,.\-+_/]+$|^\d{4}[/\-.]\d{1,2}[/\-.]\d{1,2}|^\d{1,2}[/\-月]\d{1,2}日?|星期|^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?$|^instrumental$|^纯音乐$|^间奏|^正在加载|loading lyrics|^no lyrics", RegexOptions.IgnoreCase)]
+    // the bar's other texts, the notes it shows in place of a line, and the credits of a song ("曲：…", "作词: …")
+    [GeneratedRegex(@"claude|codex|配额环|·|・|^\d{1,3}:\d{2}(:\d{2})?$|^\d+\s*(°C|°F|℃)$|^[\d\s%|,.\-+_/]+$|^\d{4}[/\-.]\d{1,2}[/\-.]\d{1,2}|^\d{1,2}[/\-月]\d{1,2}日?|星期|^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?$|^instrumental$|^纯音乐$|^间奏|^正在加载|loading lyrics|^no lyrics|^(曲|词|词曲|作词|作曲|编曲|编配|制作|制作人|监制|出品|发行|企划|统筹|混音|母带|录音|和声|配唱|吉他|贝斯|鼓|弦乐|键盘|programming|op|sp)\s*[：:]", RegexOptions.IgnoreCase)]
     private static partial Regex Noise();
 
     [GeneratedRegex(@"\s+")]
