@@ -204,7 +204,16 @@ builder.Services.AddSingleton<SteamLibrary>();
 builder.Services.AddSingleton(sp => new GameCovers(sp.GetRequiredService<ILogger<GameCovers>>(),
     wanted: () => GameCovers.WantedBy(sp.GetRequiredService<ConfigStore>().Get())));
 builder.Services.AddSingleton<OtherGames>();
-builder.Services.AddSingleton(sp => new LyricsService(sp.GetRequiredService<ConfigStore>(), sp.GetRequiredService<ILogger<LyricsService>>()));
+// the words of a song from another program's music bar (BrimDeck, Windows only), for a lyrics widget that names it as its
+// source: read only while something asks for them, and nothing leaves the computer
+#if WINDOWS
+builder.Services.AddSingleton(sp => new BrimDeckLyrics(new BrimDeckUia(sp.GetRequiredService<ILogger<BrimDeckUia>>()),
+    sp.GetRequiredService<ILogger<BrimDeckLyrics>>()));
+#else
+builder.Services.AddSingleton(sp => new BrimDeckLyrics(null, sp.GetRequiredService<ILogger<BrimDeckLyrics>>()));
+#endif
+builder.Services.AddSingleton(sp => new LyricsService(sp.GetRequiredService<ConfigStore>(), sp.GetRequiredService<ILogger<LyricsService>>(),
+    brim: sp.GetRequiredService<BrimDeckLyrics>()));
 AddMonitor<BatteryMonitor>(builder.Services);
 AddMonitor<RuleEngine>(builder.Services);
 AddMonitor<ChargeGuard>(builder.Services);

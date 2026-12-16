@@ -18,6 +18,9 @@ public sealed record LyricsResult(string Status, string? Title = null, string? A
 /// (a found track for 6 hours, a miss for 30 minutes, at most <see cref="CacheSize"/> songs), so a song is looked up
 /// once however often the phones ask. After a failure no request goes to LRCLIB for a while, longer after each failure
 /// in a row (from <see cref="FirstBackoffMs"/> to <see cref="MaxBackoffMs"/>), or as long as its Retry-After asks.
+///
+/// A widget whose own source is another program's music bar (<see cref="BrimDeckLyrics"/>) is answered from there instead:
+/// no request leaves the computer, and neither the lookup option nor this cache is involved.
 /// </summary>
 public sealed partial class LyricsService : IDisposable
 {
@@ -29,16 +32,19 @@ public sealed partial class LyricsService : IDisposable
     private readonly ILogger<LyricsService> _log;
     private readonly HttpClient _http;
     private readonly Func<long> _clock;
+    private readonly BrimDeckLyrics? _brim;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, (LyricsResult Result, long Until)> _cache = [];
     private readonly Dictionary<string, Task<LyricsResult>> _pending = []; // the lookup under way per song, under _gate
     private int _failures;   // failed lookups in a row
     private long _quietUntil; // no request to LRCLIB before this (clock ms), after a failure
 
-    public LyricsService(ConfigStore config, ILogger<LyricsService> log, HttpMessageHandler? handler = null, Func<long>? clock = null)
+    public LyricsService(ConfigStore config, ILogger<LyricsService> log, HttpMessageHandler? handler = null, Func<long>? clock = null,
+        BrimDeckLyrics? brim = null)
     {
         _config = config;
         _log = log;
+        _brim = brim;
         _clock = clock ?? (() => Environment.TickCount64);
         _http = new HttpClient(handler ?? new SocketsHttpHandler
         {
@@ -66,6 +72,10 @@ public sealed partial class LyricsService : IDisposable
     /// <summary>The lyrics of the track playing now (or paused), as the asking widget shows them.</summary>
     public async Task<LyricsResult> ForAsync(MediaSnapshot? media, string? deviceId, string? widget, CancellationToken ct)
     {
+        // another program's music bar, when that is the widget's own source: nothing is sent anywhere, and the line it shows
+        // is read as it changes (the phone asks again while the song plays, unlike a database answer that holds for the song)
+        if (_brim is not null && BrimDeckLyrics.SourceOf(_config.Get(), deviceId, widget) == BrimDeckLyrics.Source)
+            return _brim.For(media);
         if (!Wanted(deviceId, widget)) return new LyricsResult("off");
         if (media is null || string.IsNullOrWhiteSpace(media.Title)) return new LyricsResult("idle");
         // Apple Music for Windows puts the album after the artist ("Glocky — Northside Melodies") and leaves the album empty:
