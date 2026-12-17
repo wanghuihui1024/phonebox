@@ -364,55 +364,48 @@ async function tintFor(artId) {
 }
 
 // 两句一组：整首歌词在手、并且「现在唱的是哪一句」能跟整首对上时，把这一句和它的下一句一起摆出来。
-// 组的归属由 BrimDeck 现在报的这一句决定（谁是当前句永远以它为准），进度用这一句自己的时长推，
-// 所以上面那句在唱的时候会扫、扫完下面那句接着扫——两句都有动效，也绝不会比人声早。
-const follow = new Map(); // song key -> { cands, pick, idx, ok, miss, last, starts }
+// 组的归属由「唱到哪一句」本身决定：这一句是第一句、或者上一组的两句都唱完了，就让它开新的一组，
+// 所以新歌一开口就是「第一句 + 第二句」两行，不会先孤零零挂一句。谁是当前句永远以 BrimDeck 为准，
+// 进度用这一句自己的时长推，扫描从这一句真正开口时才开始，绝不会比人声早。
+const follow = new Map(); // song key -> { cands, pick, tried, idx, groupIdx, miss, last, starts }
 function pairBlock(key, cands, cur) {
   if (!cands || !cands.length) return null;
   let st = follow.get(key);
   if (!st || st.cands !== cands) {
-    st = { cands, pick: -1, idx: -1, ok: 0, miss: 0, last: '', starts: {} };
+    st = { cands, pick: -1, tried: new Set(), idx: -1, groupIdx: -1, miss: 0, last: '', starts: {} };
     follow.set(key, st);
     if (follow.size > 40) follow.delete(follow.keys().next().value);
   }
   const want = norm(cur.text);
   if (!want) return null;
-  // 第一次（或换了一套词）：先找哪套词里有正在唱的这句
+  // 换一套词：把这一首歌里没试过、并且含「正在唱的这句」的那套挑出来
+  const reset = () => { st.idx = -1; st.groupIdx = -1; st.miss = 0; st.last = ''; st.starts = {}; };
   if (st.pick < 0) {
-    const p = cands.findIndex((c) => c.lines.some((l) => norm(l.text) === want));
+    const p = cands.findIndex((c, i) => !st.tried.has(i) && c.lines.some((l) => norm(l.text) === want));
     if (p < 0) return null;
-    st.pick = p; st.idx = -1; st.ok = 0; st.miss = 0; st.last = ''; st.starts = {};
+    st.pick = p; st.tried.add(p); reset();
   }
   const lrc = cands[st.pick].lines;
   const hits = [];
   for (let i = 0; i < lrc.length; i++) if (norm(lrc[i].text) === want) hits.push(i);
   if (!hits.length) {
-    st.ok = 0;
-    if (++st.miss >= 2) { st.pick = st.pick + 1 < cands.length ? st.pick + 1 : -1; st.idx = -1; st.ok = 0; st.last = ''; }
+    if (++st.miss >= 2) { st.pick = -1; reset(); }   // 这套词里根本没有这句：换一套
     return null;
   }
   if (want !== st.last) {
     st.last = want;
     // 副歌会重复同一句：只往前找，别把已经唱过的那一遍认回来
     const i = hits.find((c) => c >= st.idx) ?? hits[hits.length - 1];
-    if (st.idx >= 0) {
-      if (i === st.idx + 1) st.ok = Math.min(3, st.ok + 1);
-      else if (i > st.idx + 1 && i <= st.idx + 4) { /* 这一版少唱了几句，还对得上 */ }
-      else if (i > st.idx + 4) st.ok = Math.max(0, st.ok - 1);
-      else if (++st.miss >= 2) {                                // 往回跳：这套词不是正在放的这一版
-        st.pick = st.pick + 1 < cands.length ? st.pick + 1 : -1;
-        st.idx = -1; st.ok = 0; st.miss = 0;
-        return null;
-      }
-    }
+    if (st.idx >= 0 && i < st.idx && ++st.miss >= 2) { st.pick = -1; reset(); return null; } // 往回跳：不是这套词
     st.idx = i;
     if (!st.starts[i]) st.starts[i] = cur.ms;
   }
   if (st.idx < 0) return null;
-  // 头一两句先按老的「上一句+当前句」摆，确认对上了再分组，免得上屏就顶着半句错的词
-  if (st.ok < 1) return null;
-  const base = st.idx - (st.idx % 2);
-  if (base + 1 >= lrc.length) return null;
+  // 这一句既不是这一组的上一行、也不是下一行，就说明上一组已经唱完了（或刚开唱），让它开新的一组。
+  // 组是按「唱到第几句」划的，不按整首歌词的行号：整首里多出来的行（前奏旁白、没人唱的那句）不会把配对挪位。
+  if (st.groupIdx < 0 || (st.idx !== st.groupIdx && st.idx !== st.groupIdx + 1)) st.groupIdx = st.idx;
+  const base = st.groupIdx;
+  if (base < 0 || base + 1 >= lrc.length) return null;
   const dur = (a) => {
     const d = lrc[a + 1] ? lrc[a + 1].ms - lrc[a].ms : 0;
     return Math.max(1500, Math.min(15000, d || 5000));
