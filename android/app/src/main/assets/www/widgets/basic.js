@@ -1,6 +1,7 @@
 import { $, API, D, LEVEL_COLOR, alarmWake, isWorkBuddyApproval, approvals, lightOf, phoneMediaArt, phoneMediaControl, phoneMediaPlayers, phoneMediaPlayerIcon, selectPhoneMediaPlayer, openPhoneMediaPlayer, phoneAudio, phoneMute, phoneVolume, resolveMedia, setMediaChoice, LOCALE, mediaHtml, METRICS, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, agentClock, ago, api, bridge, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, whiteChartDash, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, keyButton, setKeyFace, labelled, levelOf, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, r1, swapGb, registerProcessesSorter, renderStatus, ringSvg, setArtColor, configMark, configReadSince, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, cpuModel, cpuSensors, gpuFan, gpuPower, store, t, tick, toast, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, mainCount, gotoPageRef, tapPlayPause, endPlayHold, seekMedia } from '../main.js';
 import { W } from '../registry.js';
 import { weekStartDay } from './time.js';
+import { lunarLine } from '../lunar.js';
 import { invalidateDeckState, deckState, listenToggleButton } from './controls.js';
 import { parseWidgets } from './stack.js';
 import { every } from './helpers.js';
@@ -85,6 +86,12 @@ W.clock = {
     const status = o.status !== false ? h('div', 'status') : null;
     const hh = h('span', 'hh', '--'), colon = h('span', 'colon', ':'), mm = h('span', 'mm', '--'), ss = h('span', 'sec'), ap = h('span', 'ap');
     const date = o.date !== false ? h('div', 'date') : null;
+    // the lunar date and the day's 宜 / 忌, beside the date rather than under the clock: the date line leaves a long
+    // stretch of its width empty
+    const dateText = date ? h('span', 'd-date') : null;
+    const dateLunar = date && o.lunar !== false ? h('span', 'd-lunar') : null;
+    let lunarFit = '';
+    if (date) date.append(dateText, ...(dateLunar ? [dateLunar] : []));
     const wx = o.weather !== false ? wxBlock() : null;
     box.classList.toggle('clock-centered', o.align === 'center');
     box.classList.toggle('no-colon-blink', o.blinkColon === false);
@@ -105,7 +112,30 @@ W.clock = {
           // on every display refresh (120 a second on some phones) for something that changes once a second.
           // Blinking colon off leaves it steady; no-colon-blink also stops the Terminal theme's animation
           colon.classList.toggle('dim', o.blinkColon !== false && now.getSeconds() % 2 === 1);
-          if (date) date.textContent = now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+          if (date) {
+            dateText.textContent = now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+            // once a day at most, and once more when the widget changes width: lunarLine keeps the lines it built, and a
+            // half-width clock gets the short one with the almanac on its own line
+            if (dateLunar) {
+              const fit = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}|${box.clientWidth}`;
+              if (fit !== lunarFit) {
+                lunarFit = fit;
+                // three steps, so the almanac never ends in an ellipsis: the full line beside the date, the short line
+                // beside the date, then the full line on a row of its own under the date
+                const over = () => dateLunar.clientWidth > 0 && dateLunar.scrollWidth > dateLunar.clientWidth + 1;
+                date.classList.remove('stack');
+                dateLunar.textContent = lunarLine(now);
+                if (over()) {
+                  dateLunar.textContent = lunarLine(now, true);
+                  if (over()) {
+                    date.classList.add('stack');
+                    dateLunar.textContent = lunarLine(now);
+                    if (over()) dateLunar.textContent = lunarLine(now, true);
+                  }
+                }
+              }
+            }
+          }
           if (status && now.getSeconds() % 30 === 0) renderStatus(status, o); // battery
         } else if (kind === 'weather') wx?.update();
         else if (status) renderStatus(status, o);

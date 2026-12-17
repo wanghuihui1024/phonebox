@@ -17195,6 +17195,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "Current conditions for the configured location.": "所配置位置的当前天气状况。",
       "Current weather": "当前天气",
       "Blinking colon": "闪烁的冒号",
+      "Lunar date and almanac (Chinese calendar)": "农历与宜忌（农历日期）",
       "Cursor": "Cursor",
       "Custom HTML": "自定义 HTML",
       "Cycle through multiple widgets in a single slot like iOS Smart Stack.": "在同一个位置轮换显示多个组件，类似 iOS 的智能叠放。",
