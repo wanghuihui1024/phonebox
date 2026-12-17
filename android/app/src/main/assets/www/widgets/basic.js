@@ -1628,6 +1628,9 @@ W.github = {
     // the unread notifications themselves (the bell only counts them)
     const nc = h('b'), notes = h('div', 'gh-list'), noteSec = h('div', 'gh-sec', h('span', null, t('w.gh.notifications')), nc);
     noteSec.style.display = notes.style.display = 'none'; // until an update has notification rows to show
+    // the newest commit of each repository pushed to recently: the project, the message's first line, when it landed
+    const cc = h('b'), commits = h('div', 'gh-list'), commitSec = h('div', 'gh-sec', h('span', null, tp('Recent commits')), cc);
+    commitSec.style.display = commits.style.display = 'none'; // until an update carries commits
     const noteIcon = { PullRequest: '⤴', Issue: '◉', Release: '🏷', CheckSuite: '⚙', Discussion: '💬', Commit: '•' };
     // GitHub's reason codes, each with its own label; a reason GitHub adds later shows nothing rather than English
     const noteReason = { assign: 'assign', author: 'author', comment: 'comment', ci_activity: 'ci', invitation: 'invitation',
@@ -1649,31 +1652,54 @@ W.github = {
       }
       return row;
     };
+    const commitRow = (c) => {
+      // two lines: the project on top, the message's first line under it
+      const row = h('div', 'gh-cm', h('div', 'cm',
+        h('div', 'cm-rp', c.repo.split('/')[1] || c.repo), h('div', 'cm-tt', c.message)));
+      if (c.committed > 0) { // when it landed; nothing without a valid time
+        const time = h('time', 'gh-ago', shortDur(Math.max(0, Date.now() - c.committed)));
+        time.dateTime = new Date(c.committed).toISOString();
+        row.appendChild(time);
+      }
+      return row;
+    };
     box.append(h('div', 'w-head', h('span', 's-label', 'GitHub'), user, bell),
       noteSec, notes,
       h('div', 'gh-sec', h('span', null, tp('Review requests')), rc), rev,
-      h('div', 'gh-sec', h('span', null, tp('My pull requests')), mc), mine, err);
+      h('div', 'gh-sec', h('span', null, tp('My pull requests')), mc), mine, commitSec, commits, err);
     return {
       update() {
         const g = D.work?.github;
         if (!g) return;
         // the list is the widget's own option (off by default); the agent sends no titles while no widget asks for them
         const items = o?.notifications === true ? g.notificationItems || [] : [];
-        // notifications get up to half the rows, and only rows the two pull request lists (one row each at least) leave
-        // over: a short widget shows no notification rows rather than clipping its pull requests
-        const withNotes = Math.floor((box.clientHeight - 118) / 25);
-        const nNotes = items.length ? Math.max(0, Math.min(items.length, Math.floor(withNotes / 2), withNotes - 2)) : 0;
+        const cs = g.commits || [];
+        // the card's rows: a head line and one label per section (measured off the card's own styles), the rest is
+        // space for rows - a pull request row is one line, a commit row is two
+        const secs = 3 + (items.length ? 1 : 0);
+        const avail = Math.max(50, box.clientHeight - (24 + 24 * secs));
+        // notifications get up to half of it, and only what the three lists (one row each) leave over: a short
+        // widget shows no notification rows rather than clipping its pull requests or commits
+        const nNotes = items.length
+          ? Math.max(0, Math.min(items.length, Math.floor(avail / 50), Math.floor((avail - 75) / 25)))
+          : 0;
         noteSec.style.display = notes.style.display = nNotes ? '' : 'none';
-        const rows = nNotes ? withNotes - nNotes : Math.max(1, Math.floor((box.clientHeight - 90) / 25));
+        const rest = avail - nNotes * 25;
         nc.textContent = g.notifications >= 50 ? '50+' : g.notifications;
         notes.replaceChildren(...items.slice(0, nNotes).map(noteRow));
         user.textContent = g.user ? '@' + g.user : '';
         bell.replaceChildren(rich(`🔔 ${g.notifications >= 50 ? '50+' : g.notifications}`));
         rc.textContent = g.reviewRequests.length;
         mc.textContent = g.myPrs.length;
-        const nRev = Math.min(g.reviewRequests.length || 1, Math.max(1, Math.floor(rows / 2)));
+        const nRev = Math.min(g.reviewRequests.length || 1, Math.max(1, Math.floor(rest / 75)));
+        // commits take whatever the pull request lists leave over, the last row always kept for the user's own PRs
+        const nCom = cs.length ? Math.min(cs.length, Math.max(0, Math.floor((rest - nRev * 25 - 25) / 35))) : 0;
+        const nMy = Math.max(1, Math.floor((rest - nRev * 25 - nCom * 35) / 25));
+        cc.textContent = cs.length;
+        commitSec.style.display = commits.style.display = nCom ? '' : 'none';
         rev.replaceChildren(...(g.reviewRequests.length ? g.reviewRequests.slice(0, nRev).map((p) => prRow(p, false)) : [h('div', 'gh-pr', t('w.noReviews'))]));
-        mine.replaceChildren(...(g.myPrs.length ? g.myPrs.slice(0, Math.max(1, rows - nRev)).map((p) => prRow(p, true)) : [h('div', 'gh-pr', t('w.noPrs'))]));
+        commits.replaceChildren(...cs.slice(0, nCom).map(commitRow));
+        mine.replaceChildren(...(g.myPrs.length ? g.myPrs.slice(0, nMy).map((p) => prRow(p, true)) : [h('div', 'gh-pr', t('w.noPrs'))]));
         err.textContent = g.error ? 'GitHub: ' + g.error : '';
       },
     };

@@ -9,6 +9,9 @@ public sealed record GhPr(string Repo, int Number, string Title, string? Author,
 /// <summary>An unread GitHub notification: what it is about (PullRequest, Issue, Release, ...), why it came and when.</summary>
 public sealed record GhNote(string Repo, string Title, string Type, string? Reason, int Number, long Updated);
 
+/// <summary>The newest commit of one of the user's repositories: the project, the message's first line and when it landed.</summary>
+public sealed record GhCommit(string Repo, string Message, long Committed);
+
 public sealed record GhSnapshot(string? User, int Notifications, IReadOnlyList<GhPr> ReviewRequests, IReadOnlyList<GhPr> MyPrs,
     long? UpdatedAt, string? Error)
 {
@@ -17,6 +20,12 @@ public sealed record GhSnapshot(string? User, int Notifications, IReadOnlyList<G
     /// enabled page has "List the unread notifications" on (off by default): the titles can come from private repositories.
     /// </summary>
     public IReadOnlyList<GhNote> NotificationItems { get; init; } = [];
+
+    /// <summary>
+    /// The head commit of the repositories pushed to most recently (at most five): the newest work, with the project it
+    /// belongs to and when it landed. Empty when gh answered nothing for them.
+    /// </summary>
+    public IReadOnlyList<GhCommit> Commits { get; init; } = [];
 }
 
 /// <summary>Collects a pull request and notification summary through the GitHub CLI (gh) every 3 minutes.</summary>
@@ -31,6 +40,12 @@ public sealed class GitHubMonitor(ILogger<GitHubMonitor> log, ConfigStore? confi
                 number title isDraft reviewDecision updatedAt
                 repository { nameWithOwner }
                 commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+              }
+            }
+            repositories(first: 10, ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER], orderBy: {field: PUSHED_AT, direction: DESC}) {
+              nodes {
+                nameWithOwner
+                defaultBranchRef { target { ... on Commit { messageHeadline committedDate } } }
               }
             }
           }
@@ -88,6 +103,19 @@ public sealed class GitHubMonitor(ILogger<GitHubMonitor> log, ConfigStore? confi
             .Select(n => Pr(n, n.TryGetProperty("author", out var a) && a.ValueKind == JsonValueKind.Object ? Str(a, "login") : null, null, null))
             .ToList();
 
+        // the head commit of each recently pushed repository: an empty repository or a tag has no commit to name.
+        // Ten repositories are asked for and the newest five commits shown, so a fork that was pushed to long ago
+        // does not sit above today's work.
+        var commits = viewer.GetProperty("repositories").GetProperty("nodes").EnumerateArray().Select(n =>
+        {
+            if (!n.TryGetProperty("defaultBranchRef", out var branch) || branch.ValueKind != JsonValueKind.Object) return null;
+            if (!branch.TryGetProperty("target", out var head) || head.ValueKind != JsonValueKind.Object) return null;
+            return Str(head, "messageHeadline") is { Length: > 0 } message
+                ? new GhCommit(n.GetProperty("nameWithOwner").GetString() ?? "", message,
+                    DateTimeOffset.TryParse(Str(head, "committedDate"), out var c) ? c.ToUnixTimeMilliseconds() : 0)
+                : null;
+        }).OfType<GhCommit>().OrderByDescending(c => c.Committed).Take(5).ToList();
+
         var notifications = 0;
         IReadOnlyList<GhNote> notes = [];
         try
@@ -100,7 +128,7 @@ public sealed class GitHubMonitor(ILogger<GitHubMonitor> log, ConfigStore? confi
         catch { }
 
         return new GhSnapshot(Str(viewer, "login"), notifications, reviews, mine, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), null)
-            { NotificationItems = notes };
+            { NotificationItems = notes, Commits = commits };
     }
 
     /// <summary>The REST notifications list (newest first) as widget rows; the number comes from the subject's API url.</summary>

@@ -932,6 +932,12 @@ html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiti
 .gh-pr .rv.APPROVED { background: rgba(74, 222, 128, .15); color: #86efac; }
 .gh-pr .rv.CHANGES_REQUESTED { background: rgba(248, 113, 113, .15); color: #fca5a5; }
 .gh-pr.draft .tt { color: var(--muted); font-style: italic; }
+/* a commit row is two lines: the project on top, the message under it, when it landed on the right */
+.gh-cm { display: flex; align-items: center; gap: 7px; min-width: 0; height: 32px; }
+.gh-cm .cm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.gh-cm .cm-rp { color: var(--muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gh-cm .cm-tt { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gh-cm .gh-ago { color: var(--muted); font-size: 10px; white-space: nowrap; flex: 0 0 auto; }
 .gh-err { font-size: 11px; color: #fca5a5; margin-top: auto; }
 
 /* ---------- processes ---------- */

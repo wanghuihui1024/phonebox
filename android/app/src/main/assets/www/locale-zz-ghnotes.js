@@ -538,3 +538,32 @@ window.PhoneBoxLocaleData = Object.assign(pbGhNotesMerge(window.PhoneBoxLocaleDa
     }
   }
 }));
+
+// The commit list's section label, merged the same way so the notification entries above stay untouched.
+Object.assign(window.PhoneBoxLocaleData, pbGhNotesMerge(window.PhoneBoxLocaleData || {}, {
+  "en": { "panel": { "Recent commits": "Recent commits" } },
+  "tr": { "panel": { "Recent commits": "Son commit'ler" } },
+  "de": { "panel": { "Recent commits": "Letzte Commits" } },
+  "fr": { "panel": { "Recent commits": "Commits récents" } },
+  "es": { "panel": { "Recent commits": "Commits recientes" } },
+  "it": { "panel": { "Recent commits": "Commit recenti" } },
+  "pt": { "panel": { "Recent commits": "Commits recentes" } },
+  "pt-BR": { "panel": { "Recent commits": "Commits recentes" } },
+  "ro": { "panel": { "Recent commits": "Commituri recente" } },
+  "nl": { "panel": { "Recent commits": "Recente commits" } },
+  "pl": { "panel": { "Recent commits": "Ostatnie commity" } },
+  "ru": { "panel": { "Recent commits": "Последние коммиты" } },
+  "el": { "panel": { "Recent commits": "Πρόσφατα commits" } },
+  "vi": { "panel": { "Recent commits": "Commit gần đây" } },
+  "zh": { "panel": { "Recent commits": "最近提交" } },
+  "ja": { "panel": { "Recent commits": "最近のコミット" } },
+  "ko": { "panel": { "Recent commits": "최근 커밋" } },
+  "id": { "panel": { "Recent commits": "Commit terbaru" } },
+  "th": { "panel": { "Recent commits": "คอมมิตล่าสุด" } },
+  "uk": { "panel": { "Recent commits": "Останні коміти" } },
+  "hi": { "panel": { "Recent commits": "हाल के कमिट" } },
+  "cs": { "panel": { "Recent commits": "Nedávné commity" } },
+  "ar": { "panel": { "Recent commits": "أحدث الإيداعات" } },
+  "zh-Hant": { "panel": { "Recent commits": "最近提交" } },
+  "fa": { "panel": { "Recent commits": "کامیت‌های اخیر" } }
+}));
