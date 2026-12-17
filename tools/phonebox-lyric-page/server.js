@@ -490,14 +490,27 @@ const PAGE = `<!doctype html><meta charset="utf-8">
    border:1px solid rgba(255,255,255,.08);border-radius:clamp(10px,7vmin,20px);
    background:rgba(255,255,255,.05);
    display:flex;flex-direction:column;justify-content:center;align-items:center;
-   gap:0.6vh;padding:1.6vh 4%;overflow:hidden}
- .row{display:flex;justify-content:center;align-items:center;width:100%;max-width:100%}
+   gap:2.4vh;padding:1.6vh 4%;overflow:hidden}
+ /* 整块不再是一片死黑：中间垫一层极淡的封面同色光晕 */
+ #card::after{content:'';position:absolute;inset:-8%;pointer-events:none;
+   background:radial-gradient(closest-side,var(--lit,#f2f7ff) 0%,rgba(0,0,0,0) 72%);
+   opacity:.11}
+ .row{position:relative;z-index:1;display:flex;justify-content:center;align-items:center;width:100%;max-width:100%}
  .row>span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
    display:inline-block;color:transparent;-webkit-background-clip:text;background-clip:text;
    font-weight:700;letter-spacing:.02em;transition:opacity .5s ease;
    background-image:linear-gradient(90deg,var(--lit,#f2f7ff) 0 var(--p,0%),rgba(126,138,156,.45) var(--p,0%) 100%)}
  /* 已经唱完的那句：亮过一个小拍后压暗下去，别一直挂在全亮状态 */
  .row>span.done{opacity:.48}
+ /* 正在唱的那句：一层同色柔光，跟频谱一个颜色的「在响」感 */
+ .row>span.live{text-shadow:0 0 1.8vh var(--litSoft,rgba(159,232,221,.4))}
+ /* 换一组歌词时轻轻上浮淡入，不要硬切 */
+ @keyframes rowIn{from{opacity:0;transform:translateY(2vh)}to{opacity:1;transform:none}}
+ .row.in{animation:rowIn .3s cubic-bezier(.22,.7,.3,1) both}
+ /* 进度线前端那颗亮点：跟着低频轻轻涨一下，比另起一排小点更像「正在放」 */
+ #head{position:absolute;bottom:.7vh;left:0;width:2.6vh;height:2.6vh;border-radius:50%;
+   background:var(--lit,#f2f7ff);box-shadow:0 0 2.6vh var(--litSoft,rgba(159,232,221,.45));
+   transform:translate(-50%,50%) scale(1);opacity:.7;pointer-events:none;will-change:transform,opacity}
  #t{margin-inline-end:17%}   /* 上面那句：偏左 */
  #b{margin-inline-start:17%}  /* 下面那句：偏右 */
  /* 拿不到歌词时的那句话：整块居中，字号跟歌词一档，别缩在底下 */
@@ -506,16 +519,55 @@ const PAGE = `<!doctype html><meta charset="utf-8">
    font-size:16.9vh;font-weight:700;letter-spacing:.06em;line-height:1.2;
    color:var(--lit,#e8edf5);opacity:.72;transition:opacity .4s ease}
  #note.blank{opacity:0}
+ /* 卡片底边一条整首歌的进度线：不抢歌词，但整块不再是静态的 */
+ #bar{position:absolute;left:0;bottom:0;width:100%;height:3px;pointer-events:none;
+   background:var(--lit,#f2f7ff);opacity:.5;box-shadow:0 0 12px var(--lit,#f2f7ff);
+   transform-origin:0 50%;transform:scaleX(0)}
 </style>
-<div id="card"><div class="row"><span id="t"></span></div><div class="row"><span id="b"></span></div></div>
+<div id="card"><div class="row"><span id="t"></span></div><div class="row"><span id="b"></span></div><div id="bar"></div><div id="head"></div></div>
 <div id="note" class="blank"></div>
 <script>
  const topEl=document.getElementById('t'), botEl=document.getElementById('b'), note=document.getElementById('note');
+ const barEl=document.getElementById('bar'), headEl=document.getElementById('head');
  const ZOOM=1.35;           // 字号总缩放：还想更大就调这个（1.5 = 再大 50%）
  const FRAME_EST_MS=5000;   // 最后一句没有下一行时，按 5 秒把颜色推完
 
  let lines=[], anchor=null, mode='slide', shownKey='', lastPT=-1, lastPB=-1, curKey='', keyAt=0, curLine=0;
  let topDoneAt=0, lastDoneT=false;
+ let songDur=0, lastBar=-1;
+ let lastLiveT=false, lastLiveB=false;
+ let lowNow=0;
+ let headOff=false, lastHeadOff=false;
+
+ // 「正在唱」的柔光：同色但带透明度，别糊成一团白
+ function softOf(hex){
+   const m=/^#?([0-9a-f]{6})$/i.exec(String(hex||''));
+   if(!m) return 'rgba(159,232,221,.45)';
+   const n=parseInt(m[1],16);
+   return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+',.45)';
+ }
+ function setLive(t,b){
+   if(t!==lastLiveT){ lastLiveT=t; topEl.classList.toggle('live',t); }
+   if(b!==lastLiveB){ lastLiveB=b; botEl.classList.toggle('live',b); }
+ }
+ function enterRows(){
+   [topEl.parentElement, botEl.parentElement].forEach(function(r){
+     r.classList.remove('in'); void r.offsetWidth; r.classList.add('in');
+   });
+ }
+ // 低频：代理 150ms 一份，落下来慢一点，看着才像在呼吸
+ async function beatLoop(){
+   try{
+     if(!document.hidden){
+       const r=await fetch('/beat.json?t='+Date.now(),{cache:'no-store'});
+       const b=await r.json();
+       const v=Math.max(0,Math.min(1,Number(b.low)||0));
+       lowNow=Math.max(v, lowNow*0.8);
+     }
+   }catch(e){}
+   setTimeout(beatLoop,150);
+ }
+ beatLoop();
 
  // 字号上限就是原来最短那句的字号；英文字母窄，一句话字母再多也应该跟中文一样大，
  // 所以不再按字数缩，改成按「放不放得下」量：放不下才等比缩
@@ -586,10 +638,27 @@ const PAGE = `<!doctype html><meta charset="utf-8">
    }
    setText(topEl,topText); setText(botEl,botText);
    applySize();
+   if(topText||botText) enterRows();
  }
 
  function frame(){
    const pos=position();
+   // 卡片底边的整首歌进度线（暂停就停在那，跳转跟着跳）
+   if(songDur>0){
+     const q=Math.round(Math.max(0,Math.min(1,pos/songDur))*500)/500;
+     if(q!==lastBar){ lastBar=q; barEl.style.transform='scaleX('+q+')'; headEl.style.left=(q*100)+'%'; }
+   }else if(lastBar!==0){ lastBar=0; barEl.style.transform='scaleX(0)'; headEl.style.left='0%'; }
+   // 前端亮点跟着低频涨一点：一眼能看出「正在放」，但不多一个挂在旁边的图标
+   if(headEl){
+     if(headOff){
+       if(!lastHeadOff){ lastHeadOff=true; headEl.style.opacity='0'; }
+     }else{
+       lastHeadOff=false;
+       const s=Math.round((0.85+lowNow*0.7)*100)/100;
+       headEl.style.transform='translate(-50%,50%) scale('+s+')';
+       headEl.style.opacity=(0.55+lowNow*0.45).toFixed(2);
+     }
+   }
    // 两句一组：上面那句轮到它唱时就扫，扫完下面那句接着扫，两句都有动效；一组唱完才整组换
    if(mode==='pair' && lines.length===2){
      const A=lines[0]||{}, B=lines[1]||{};
@@ -602,6 +671,7 @@ const PAGE = `<!doctype html><meta charset="utf-8">
      if(pctB!==lastPB){ lastPB=pctB; botEl.style.setProperty('--p',pctB+'%'); }
      const doneT=curLine===1;   // 上面那句唱完了才压暗
      if(doneT!==lastDoneT){ lastDoneT=doneT; topEl.classList.toggle('done',doneT); }
+     setLive(curLine===0, curLine===1);
      return;
    }
    const at=indexAt(pos);
@@ -609,6 +679,7 @@ const PAGE = `<!doctype html><meta charset="utf-8">
      // 没有可显示的行（换歌/这首歌没歌词）：立刻清空，别把上一首的歌词留在屏幕上
      if(shownKey!==''){ shownKey=''; lastPT=-1; lastPB=-1; }
      if(lastDoneT){ lastDoneT=false; topEl.classList.remove('done'); }
+     setLive(false,false);
      setText(topEl,''); setText(botEl,'');
      return;
    }
@@ -625,6 +696,7 @@ const PAGE = `<!doctype html><meta charset="utf-8">
    // 刚唱完那句先亮一个小拍再压暗；正在唱的那句（下面那行）不压暗，不然歌尾会整块发灰
    const doneT = topIdx>=0 && Date.now()>=topDoneAt;
    if(doneT!==lastDoneT){ lastDoneT=doneT; topEl.classList.toggle('done',doneT); }
+   setLive(false,true);   // 一句一换时只有下面那行在唱
  }
 
  // rAF 负责每帧推颜色；再叠一个定时器兜底——手机 WebView 里 iframe 一旦被当成不可见，
@@ -648,7 +720,8 @@ const PAGE = `<!doctype html><meta charset="utf-8">
          tint:q.get('tint')||document.documentElement.style.getPropertyValue('--lit')||'#a9b3c4'};
        lines=[]; mode='slide'; anchor=null; syncTo(d);
        if(d.tint) document.documentElement.style.setProperty('--lit',d.tint);
-       note.textContent=noteText(d); note.className='';
+       document.documentElement.style.setProperty('--litSoft', softOf(d.tint));
+       note.textContent=noteText(d); note.className=''; headOff=true;
        return;
      }
      // 按真实时间往前走，才看得出扫描和压暗的节奏
@@ -675,22 +748,48 @@ const PAGE = `<!doctype html><meta charset="utf-8">
      // 换歌：先把上一首的歌词、进度、提示全部抹掉，再吃新数据
      if(d.key!==curKey){
        curKey=d.key; lines=[]; anchor=null; shownKey=''; lastPT=-1; lastPB=-1; keyAt=Date.now();
+       songDur=0; lastBar=-1; barEl.style.transform='scaleX(0)';
        setText(topEl,''); setText(botEl,'');
        note.textContent=''; note.className='blank';
      }
      if(d.mode!==mode){ mode=d.mode; shownKey=''; }
      if(d.tint) document.documentElement.style.setProperty('--lit', d.tint);
+     document.documentElement.style.setProperty('--litSoft', softOf(d.tint));
      lines=d.lines||[]; curLine=Number(d.cur)||0;
+     songDur=Number(d.durMs)||0;
      syncTo(d);
      // 歌词还在路上（刚换歌的头几秒）先别急着喊「没有歌词」，那是空档，不是这首真没有
      const quiet=keyAt && Date.now()-keyAt<5000;
      const msg=(!lines.length && !quiet && d.title) ? noteText(d) : '';
      note.textContent=msg; note.className=msg?'':'blank';
+     headOff=!!msg;
    }catch(e){}
  }
  tick(); setInterval(tick,400);
  loop();
 </script>`;
+
+// 右边那三颗节拍点要跟频谱同源：代理的 /spectrum 每帧给 48 段响度（0~100），只取最低的几段当低频。
+// 页面 150ms 问一次，这里缓存 100ms、并且同一时刻只发一个请求，永远用上一份结果立刻回，不让代理把页面拖慢。
+let beat = { low: 0, at: 0 }, beatBusy = false;
+function beatJson() {
+  if (!beatBusy && Date.now() - beat.at > 100) {
+    beatBusy = true;
+    get('/api/spectrum').then((r) => {
+      const b = r && Array.isArray(r.b) ? r.b : null;
+      let low = 0;
+      if (b && b.length) {
+        const n = Math.min(8, b.length);
+        let s = 0;
+        for (let i = 0; i < n; i++) s += Number(b[i]) || 0;
+        low = Math.max(0, Math.min(1, s / n / 100));
+      }
+      beat = { low: Math.round(low * 100) / 100, at: Date.now() };
+    }).catch(() => { beat = { low: 0, at: Date.now() }; })
+      .then(() => { beatBusy = false; });
+  }
+  return beat;
+}
 
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -704,6 +803,10 @@ const server = http.createServer(async (req, res) => {
     try { body = JSON.stringify(await lyricJson()); } catch (e) { body = JSON.stringify({ status: 'error', mode: 'slide', lines: [] }); }
     res.writeHead(200, { ...cors, 'Content-Type': 'application/json; charset=utf-8' });
     return res.end(body);
+  }
+  if (p === '/beat.json') {
+    res.writeHead(200, { ...cors, 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify(beatJson()));
   }
   if (p === '/' || p === '/lyric') {
     res.writeHead(200, { ...cors, 'Content-Type': 'text/html; charset=utf-8' });
