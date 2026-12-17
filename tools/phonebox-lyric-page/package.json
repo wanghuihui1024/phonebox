@@ -1,0 +1,9 @@
+{
+  "name": "phonebox-lyric-page",
+  "private": true,
+  "description": "PhoneBox 歌词框：给音乐页的 html 组件供 JSON + 一页 KTV 逐字扫描的歌词",
+  "main": "server.js",
+  "dependencies": {
+    "jpeg-js": "^0.4.4"
+  }
+}
