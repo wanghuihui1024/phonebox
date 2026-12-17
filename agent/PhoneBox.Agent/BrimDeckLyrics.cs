@@ -198,8 +198,9 @@ public sealed partial class BrimDeckLyrics
         return false;
     }
 
-    // the bar's other texts, the notes it shows in place of a line, and the credits of a song ("曲：…", "作词: …")
-    [GeneratedRegex(@"claude|codex|配额环|·|・|^\d{1,3}:\d{2}(:\d{2})?$|^\d+\s*(°C|°F|℃)$|^[\d\s%|,.\-+_/]+$|^\d{4}[/\-.]\d{1,2}[/\-.]\d{1,2}|^\d{1,2}[/\-月]\d{1,2}日?|星期|^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?$|^instrumental$|^纯音乐$|^间奏|^正在加载|loading lyrics|^no lyrics|^(曲|词|词曲|作词|作曲|编曲|编配|制作|制作人|监制|出品|发行|企划|统筹|混音|母带|录音|和声|配唱|吉他|贝斯|鼓|弦乐|键盘|programming|op|sp)\s*[：:]", RegexOptions.IgnoreCase)]
+    // the bar's other texts, the notes it shows in place of a line, the credits of a song ("曲：…", "作词: …") and a
+    // Windows notification that drifted onto the bar ("powershell: …", "Windows.SystemToast.AutoPlay: …")
+    [GeneratedRegex(@"claude|codex|配额环|·|・|^[A-Za-z][A-Za-z0-9_.\-]{1,63}:\s|^\d{1,3}:\d{2}(:\d{2})?$|^\d+\s*(°C|°F|℃)$|^[\d\s%|,.\-+_/]+$|^\d{4}[/\-.]\d{1,2}[/\-.]\d{1,2}|^\d{1,2}[/\-月]\d{1,2}日?|星期|^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?$|^instrumental$|^纯音乐$|^间奏|^正在加载|loading lyrics|^no lyrics|^(曲|词|词曲|作词|作曲|编曲|编配|制作|制作人|监制|出品|发行|企划|统筹|混音|母带|录音|和声|配唱|吉他|贝斯|鼓|弦乐|键盘|programming|op|sp)\s*[：:]", RegexOptions.IgnoreCase)]
     private static partial Regex Noise();
 
     [GeneratedRegex(@"\s+")]
