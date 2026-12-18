@@ -513,6 +513,11 @@ const PAGE = `<!doctype html><meta charset="utf-8">
    transform:translate(-50%,50%) scale(1);opacity:.7;pointer-events:none;will-change:transform,opacity}
  #t{margin-inline-end:17%}   /* 上面那句：偏左 */
  #b{margin-inline-start:17%}  /* 下面那句：偏右 */
+ /* 只有一句歌词时（歌刚开口只知道这一句，或者上一句还没拿到）：那一句居中，另一行整行收起——
+    空行留着的话，它占的高度和外边距会把这一句顶得偏下、还带着那 17% 的错位 */
+ #card.solo .row.off{display:none}
+ #card.solo #t{margin-inline-end:0}
+ #card.solo #b{margin-inline-start:0}
  /* 拿不到歌词时的那句话：整块居中，字号跟歌词一档，别缩在底下 */
  #note{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
    padding:0 6%;box-sizing:border-box;text-align:center;
@@ -524,10 +529,11 @@ const PAGE = `<!doctype html><meta charset="utf-8">
    background:var(--lit,#f2f7ff);opacity:.5;box-shadow:0 0 12px var(--lit,#f2f7ff);
    transform-origin:0 50%;transform:scaleX(0)}
 </style>
-<div id="card"><div class="row"><span id="t"></span></div><div class="row"><span id="b"></span></div><div id="bar"></div><div id="head"></div></div>
+<div id="card"><div class="row" id="rt"><span id="t"></span></div><div class="row" id="rb"><span id="b"></span></div><div id="bar"></div><div id="head"></div></div>
 <div id="note" class="blank"></div>
 <script>
  const topEl=document.getElementById('t'), botEl=document.getElementById('b'), note=document.getElementById('note');
+ const card=document.getElementById('card'), rowT=document.getElementById('rt'), rowB=document.getElementById('rb');
  const barEl=document.getElementById('bar'), headEl=document.getElementById('head');
  const ZOOM=1.35;           // 字号总缩放：还想更大就调这个（1.5 = 再大 50%）
  const FRAME_EST_MS=5000;   // 最后一句没有下一行时，按 5 秒把颜色推完
@@ -574,9 +580,10 @@ const PAGE = `<!doctype html><meta charset="utf-8">
  const MAX_FS=(12.5*ZOOM).toFixed(2)+'vh', MIN_FS=4.6;
  function applySize(){
    topEl.style.fontSize=MAX_FS; botEl.style.fontSize=MAX_FS;
-   const row=topEl.parentElement;
-   // 两行都靠 17% 的外边距错开，可用的宽度只有剩下的那部分
-   const avail=(row&&row.clientWidth||0)*0.83-2;
+   // 两行都靠 17% 的外边距错开，可用的宽度只有剩下的那部分；只有一句时那一句居中、占满整行
+   const solo=card.classList.contains('solo');
+   const row=(solo ? (rowT.classList.contains('off') ? rowB : rowT) : rowT);
+   const avail=(row&&row.clientWidth||0)*(solo?1:0.83)-2;
    if(avail<=0) return;
    const widest=Math.max(topEl.scrollWidth, botEl.scrollWidth);
    if(widest<=avail) return;
@@ -631,6 +638,11 @@ const PAGE = `<!doctype html><meta charset="utf-8">
    const topChanged=topText!==topEl.textContent;
    shownKey=key;
    lastPT=-1; lastPB=-1;
+   // 只有一句歌词（歌刚开口只知道这一句、或者拿不到它的上一句）：那一句居中，另一行整行收起
+   const solo=!!(topText||botText) && !(topText&&botText);
+   card.classList.toggle('solo',solo);
+   rowT.classList.toggle('off',!topText);
+   rowB.classList.toggle('off',!botText);
    if(topChanged){
      // 刚到上面那句是「刚唱完的」：先亮着，压暗交给 frame 里的小延迟，看起来才有交接的动效
      topDoneAt=Date.now()+240; lastDoneT=false;
