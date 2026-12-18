@@ -1,5 +1,6 @@
 import { D, api, h, haptic, icon, media, mediaPosMs, scrollBehavior, seekMedia, t } from '../main.js';
 import { W } from '../registry.js';
+import { emptyHider } from './helpers.js';
 
 // ---------------------------------------------------------------- lyrics (LRCLIB, asked by the agent)
 
@@ -41,6 +42,58 @@ export function parsePlayerOffsets(list) {
   return map;
 }
 
+/** A song's identity for lyric purposes (the agent only knows the computer's songs): app, title, artist, album, length. */
+export function lyricKeyOf(m) {
+  return (m?.title && !m.phone ? [m.app, m.title, m.artist, m.album, m.durMs].join('\n') : '');
+}
+
+/**
+ * One widget's LRCLIB asking, shared by the Synced lyrics widget and the media widget's lyric line: the
+ * track-key dedupe, the newest-request guard and the retry pause after a failure live here, once. `load(m)`
+ * resolves to a snapshot { status, lines (timed), plain, instrumental, attempted }; when a newer load (or
+ * invalidate()) supersedes it, the snapshot is whatever the fetcher holds then and `attempted` is false.
+ */
+export function createLyricFetcher(wq, lookupOn) {
+  let track = '', gen = 0, loading = false, done = false, retryAt = 0, inflight = null;
+  let status = 'idle', lines = [], plain = '', instrumental = false;
+  const snapshot = (attempted) => ({ status, lines, plain, instrumental, attempted });
+  const load = async (m) => {
+    const key = lyricKeyOf(m);
+    // the same song already being asked: await that one answer instead of returning the loading snapshot
+    if (key && key === track && loading && inflight) return inflight;
+    if (key === track && (done || Date.now() < retryAt)) return snapshot(false);
+    track = key; lines = []; plain = ''; instrumental = false; done = false;
+    if (!key) {   // no (computer) track any more: supersede a pending answer, it must not paint on the next track
+      gen++; loading = false; inflight = null; status = 'idle';
+      return snapshot(false);
+    }
+    if (!lookupOn) { status = 'off'; done = true; return snapshot(false); }
+    const g = ++gen;
+    loading = true; status = 'loading';
+    inflight = (async () => {
+      let res = null;
+      try { res = await api(`/lyrics?${wq}`, 'GET', 20_000); } catch (_) { res = null; }
+      if (g !== gen) return snapshot(false);   // a newer load (or invalidate) superseded this one
+      loading = false; inflight = null;
+      if (!res || typeof res !== 'object' || res.status === 'error') {
+        status = 'error'; retryAt = Date.now() + 30_000;
+        return snapshot(true);
+      }
+      status = res.status;
+      instrumental = !!res.instrumental;
+      plain = res.plain || '';
+      lines = res.synced ? parseLrc(res.synced) : [];
+      done = true;
+      return snapshot(true);
+    })();
+    return inflight;
+  };
+  return {
+    load,
+    invalidate: () => { gen++; loading = false; inflight = null; },
+  };
+}
+
 /** The offset for the player named `app`: its own line when it has one, else the widget's general offset. */
 export function offsetFor(perPlayer, app, general) {
   const own = perPlayer.get(String(app || '').trim().toLowerCase());
@@ -55,7 +108,9 @@ export function offsetFor(perPlayer, app, general) {
 // player's position, so the phone follows it as it follows timed lyrics.
 W.lyrics = {
   needs: ['state', 'fast', 'media'],
-  create(box, { o, page, w }) {
+  create(box, ctx) {
+    const { o, page, w } = ctx;
+    const hideWhenEmpty = emptyHider(ctx);
     const wq = 'widget=' + encodeURIComponent(`${page.id}/${w.id}`);
     const source = o.source === 'brimdeck' ? 'brimdeck' : 'lrclib';
     const list = h('div', 'ly-list');
@@ -72,7 +127,14 @@ W.lyrics = {
     const hasPosition = () => Number(media?.durMs) > 0;
     const say = (text) => { note.textContent = text; note.hidden = !text; };
     const asPage = (texts) => texts.map((l) => h('div', 'ly-line' + (l.trim() ? '' : ' gap'), l.trim() || ' '));
-    const paint = () => {
+    // no words to show (nothing playing, no lyrics found, instrumental, lookup off): settled answers only, so a song that is
+    // still being looked up keeps the card as it was
+    const settle = () => {
+      if (track && (loading || !result)) return;
+      const words = !!track && result?.status === 'ok' && (lines.length > 0 || (plainToo && !!result.plain));
+      hideWhenEmpty(!words);
+    };
+    const paintWords = () => {
       rows = []; shown = -2; timedShown = null; seekable = null;
       box.classList.remove('timed', 'plain');
       if (!track) { list.replaceChildren(); say(t('w.lyrics.idle')); return; }
@@ -108,6 +170,9 @@ W.lyrics = {
       }
       list.scrollTop = 0;
     };
+    // settle() first: a hidden widget has no layout, so the lines would be scrolled to the current one before it is on screen
+    // and follow() would then remember that line as already shown
+    const paint = () => { settle(); paintWords(); };
     // a tap on a line plays the song from that line (#744), when the computer's player lets the agent move its position
     const canSeek = () => !!(media && !media.phone && media.canSeek && Number(media.durMs) > 0 && trackKey(media) === track);
     const seekTo = (row) => {
@@ -149,24 +214,37 @@ W.lyrics = {
       const top = el.offsetTop - list.clientHeight / 2 + el.offsetHeight / 2;
       if (jump) list.scrollTop = top; else list.scrollTo?.({ top, behavior: scrollBehavior() });
     };
+    const fetcher = createLyricFetcher(wq, o.lookup === true);
     const fetchFor = async (key, quiet = false) => {
       // only the newest request counts: after A → B → A, the first request for A must not overwrite the second's answer
       const gen = ++requestGen;
-      // each widget keeps to its own option, even when another one on the page has the lookup on; a music bar needs no lookup
-      if (source === 'lrclib' && o.lookup !== true) { loading = false; result = { status: 'off' }; lines = []; paint(); return; }
-      // a quiet ask (the bar's line again, a second later) leaves what is shown alone until the answer says otherwise
-      if (!quiet) { loading = true; result = null; lines = []; paint(); }
-      let answer;
-      try { answer = await api(`/lyrics?${wq}`, 'GET', 20_000); }
-      catch (_) { answer = { status: 'error' }; }
+      // a music bar on the computer needs no lookup: the agent reads its line either way, and the bar carries one line at a time
+      if (source === 'brimdeck') {
+        // a quiet ask (the bar's line again, a second later) leaves what is shown alone until the answer says otherwise
+        if (!quiet) { loading = true; result = null; lines = []; paint(); }
+        let answer;
+        try { answer = await api(`/lyrics?${wq}`, 'GET', 20_000); }
+        catch (_) { answer = { status: 'error' }; }
+        if (gen !== requestGen || key !== track) return; // a newer request (or another song) is under way
+        loading = false;
+        const next = answer && typeof answer === 'object' ? answer : { status: 'error' };
+        if (next.status === 'error') retryAt = Date.now() + 5_000;
+        // the same words as now: nothing to redraw, and the lit line keeps following the position
+        if (quiet && next.status === result?.status && next.synced === result?.synced && next.plain === result?.plain) { follow(); return; }
+        result = next;
+        lines = result.synced ? parseLrc(result.synced) : [];
+        paint();
+        return;
+      }
+      // each widget keeps to its own option, even when another one on the page has the lookup on
+      if (o.lookup !== true) { loading = false; result = { status: 'off' }; lines = []; paint(); return; }
+      loading = true; result = null; lines = []; paint();
+      const snap = await fetcher.load(media);
       if (gen !== requestGen || key !== track) return; // a newer request (or another song) is under way
       loading = false;
-      const next = answer && typeof answer === 'object' ? answer : { status: 'error' };
-      if (next.status === 'error') retryAt = Date.now() + (source === 'brimdeck' ? 5_000 : 30_000);
-      // the same words as now: nothing to redraw, and the lit line keeps following the position
-      if (quiet && next.status === result?.status && next.synced === result?.synced && next.plain === result?.plain) { follow(); return; }
-      result = next;
-      lines = result.synced ? parseLrc(result.synced) : [];
+      result = { status: snap.status, plain: snap.plain, instrumental: snap.instrumental };
+      if (snap.status === 'error' && snap.attempted) retryAt = Date.now() + 30_000;
+      lines = snap.lines;
       paint();
     };
     paint(); // nothing playing yet: the idle note until the first update brings a track
