@@ -1072,7 +1072,15 @@ W.quotas = {
           rings.appendChild(h('div', 'q-ring', dial, h('div', 'q-meta', h('div', 'q-label', quotaText(l.label)), p.id === 'codex' ? h('div', 'q-left', tpv('{n}% left', { n: Math.max(0, Math.round(100 - l.percent)) })) : null, h('div', 'q-reset', fmtReset(l.resetsAt) || quotaText(l.resetDescription) || ''),
             pace ? h('div', 'q-pace ' + pace.cls, pace.text) : null)));
         }
-        if (!p.limits.length) rings.appendChild(h('div', 'q-reset', tp('No data')));
+        if (p.balance != null) {
+          // Balance-only reading (e.g. WorkBuddy credits): one big number instead of an empty ring.
+          const bal = h('div', 'q-balance');
+          bal.appendChild(h('strong', null, String(p.balance)));
+          if (p.balanceUnit) bal.appendChild(h('span', 'q-balance-unit', p.balanceUnit));
+          rings.appendChild(bal);
+        } else if (!p.limits.length) {
+          rings.appendChild(h('div', 'q-reset', tp('No data')));
+        }
         card.append(rings);
         if (p.id === 'codex' && p.codex && isSessionDetailsEnabled()) {
           const c = p.codex;
@@ -1083,7 +1091,9 @@ W.quotas = {
           if (c.lastInput != null && c.contextWindow) details.append(h('div', 'q-detail q-breakdown', tpv('Last input {n} / {max} context window', { n: tokens(c.lastInput), max: tokens(c.contextWindow) })));
           if (details.childNodes.length) card.append(details);
         }
-        card.append(h('div', 'q-foot', h('span', p.extra?.startsWith('Limit reached') ? 'q-alert' : null, quotaText(p.extra) || ''), p.error ? h('span', 'q-err', p.error) : h('span')));
+        // A balance card already shows the number in the ring area; don't repeat the same text in the foot.
+        const footExtra = p.balance == null ? quotaText(p.extra) || '' : '';
+        card.append(h('div', 'q-foot', h('span', p.extra?.startsWith('Limit reached') ? 'q-alert' : null, footExtra), p.error ? h('span', 'q-err', p.error) : h('span')));
 
         grid.appendChild(card);
       }

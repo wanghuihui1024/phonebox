@@ -1040,9 +1040,65 @@ export function wxLines({ humidity = false } = {}) {
   };
 }
 
+// What each weather code asks of you, as the codes Open-Meteo sends grouped by the advice they call for.
+const WX_RAIN = new Set([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82]);
+const WX_SNOW = new Set([71, 73, 75, 77, 85, 86]);
+const WX_STORM = new Set([95, 96, 99]);
+/** The weather codes of the next hours and the highest chance of rain among them, from the current hour on. */
+function wxNext(w, hours = 12) {
+  const hr = w.hourly || {};
+  if (!hr.time) return { codes: [], rain: 0 };
+  // the hourly lists start at midnight, so the current hour is found by its stamp; a forecast without one starts at 0
+  let at = hr.time.indexOf((w.current?.time || '').slice(0, 13) + ':00');
+  if (at < 0) at = 0;
+  const codes = [], probs = [];
+  for (let i = at; i < Math.min(hr.time.length, at + hours); i++) {
+    codes.push(hr.weather_code?.[i]);
+    if (hr.precipitation_probability?.[i] != null) probs.push(hr.precipitation_probability[i]);
+  }
+  return { codes, rain: probs.length ? Math.max(...probs) : 0 };
+}
+/**
+ * One line of advice beside the weather line — an umbrella, a coat, sunscreen — or '' when the forecast asks nothing
+ * of you. It reads the forecast already on the phone, so it costs no request; the order is the order of what matters
+ * more: a storm hides the heat, rain hides the sun.
+ */
+export function wxTip() {
+  const w = D.weather;
+  if (!w?.current) return '';
+  const c = w.current, d = w.daily || {};
+  const { codes, rain } = wxNext(w);
+  const all = [c.weather_code, ...codes];
+  if (all.some((x) => WX_STORM.has(x))) return t('wx.tip.storm');
+  if (all.some((x) => WX_SNOW.has(x))) return t('wx.tip.snow');
+  // a shower in the next hours counts even under a clear sky now, and so does a high chance of one
+  if (WX_RAIN.has(c.weather_code) || codes.some((x) => WX_RAIN.has(x)) || rain >= 60) return t('wx.tip.umbrella');
+  const feels = c.apparent_temperature, hi = d.temperature_2m_max?.[0], lo = d.temperature_2m_min?.[0];
+  if ((feels ?? -99) >= 32 || (hi ?? -99) >= 35) return t('wx.tip.heat');
+  // a winter afternoon at 3° is worth a word even when nothing freezes tonight
+  if ((feels ?? 99) <= 6 || (lo ?? 99) <= 0) return t('wx.tip.cold');
+  if ((d.uv_index_max?.[0] ?? 0) >= 8) return t('wx.tip.uv');
+  if ((c.weather_code ?? 9) <= 3 && (feels ?? 0) >= 12 && (feels ?? 0) <= 28) return t('wx.tip.nice');
+  return '';
+}
+
 export function wxBlock(opts = {}) {
-  const e = h('div', 'wx', h('span', 'wx-icon', '·'), h('span', 'wx-temp', '--°'),
-    h('div', 'wx-meta', h('span', 'wx-desc', t('w.loading')), h('span', 'wx-range muted')));
+  const meta = h('div', 'wx-meta', h('span', 'wx-desc', t('w.loading')), h('span', 'wx-range muted'));
+  const tip = h('div', 'wx-tip');
+  const e = h('div', 'wx', h('span', 'wx-icon', '·'), h('span', 'wx-temp', '--°'), meta, tip);
+  // The advice either fits whole or steps aside: a tip cut short by an ellipsis says less than no tip, and it never
+  // comes at the price of the forecast, so a tip that would shorten the condition or the range is dropped too. Both
+  // are measured only when the forecast is drawn, not on the clock's tick.
+  const fitTip = (text) => {
+    tip.textContent = text;
+    tip.hidden = !text;
+    if (!text) return;
+    const withTip = meta.clientWidth;
+    tip.hidden = true;
+    const bare = meta.clientWidth;
+    tip.hidden = false;
+    if (!tip.clientWidth || tip.scrollWidth > tip.clientWidth + 1 || withTip < bare) tip.hidden = true;
+  };
   e.update = () => {
     const l = wxLines(opts);
     if (!l) {
@@ -1051,12 +1107,14 @@ export function wxBlock(opts = {}) {
       e.querySelector('.wx-temp').textContent = '--°';
       e.querySelector('.wx-range').textContent = '';
       e.querySelector('.wx-desc').textContent = D.weather === null ? t('w.loading') : t('w.weatherUnavailable');
+      fitTip('');
       return;
     }
     e.querySelector('.wx-icon').replaceChildren(emo(l.icon));
     e.querySelector('.wx-temp').textContent = l.temp;
     e.querySelector('.wx-desc').textContent = l.desc;
     e.querySelector('.wx-range').textContent = l.range;
+    fitTip(wxTip());
   };
   return e;
 }
@@ -1707,6 +1765,7 @@ export const Q_STYLE = {
   minimax: { color: '#f472b6', light: '#831843', logo: '◆' },
   cline: { color: '#7dd3fc', light: '#075985', logo: '⬡' },
   vibe: { color: '#9b59b6', light: '#6c3483', logo: '◇' },
+  workbuddy: { color: '#818cf8', light: '#4338ca', logo: '◈' },
 };
 
 export function fmtReset(ts) {
