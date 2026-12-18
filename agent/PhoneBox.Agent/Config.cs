@@ -337,6 +337,19 @@ public sealed class AgentConfig
     public bool ShowMiniMaxQuota() => ShowProviderQuota("minimax");
 
     /// <summary>
+    /// True when an enabled quota/codexbar widget lists WorkBuddy, or the shared codexBar provider list does.
+    /// The WorkBuddy balance is read from the local read-only check-in script, so the shared provider list is honored
+    /// even when a widget has no explicit providers array (the phone falls back to the same shared list).
+    /// </summary>
+    public bool ShowWorkBuddyBalanceQuota()
+    {
+        var shared = CodexBar?.Providers ?? [];
+        return Widgets(enabledPagesOnly: true).Any(w =>
+            w.Type is "codexbar" or "quotas" &&
+            (WidgetIncludesProvider(w, "workbuddy") || shared.Contains("workbuddy")));
+    }
+
+    /// <summary>
     /// True when an enabled page (including enabled Smart Stack children) shows Command Code quotas: a Quotas or CodexBar
     /// widget, or a Clock with its status line, whose providers include Command Code, or a Quota ring set to Command Code.
     /// Command Code is not in the default provider list, so this stays false until someone picks it.
@@ -959,6 +972,17 @@ public sealed class WorkBuddyConfig
     /// the workspace); 0 arms it at once. A value that is not a number reads as 10 instead of failing the whole file.</summary>
     [JsonConverter(typeof(AlwaysCountdownSecJsonConverter))]
     public int AlwaysCountdownSec { get; set; } = 10;
+
+    /// <summary>Python executable used to run the local WorkBuddy check-in/balance script. When empty, the bundled
+    /// ~/.workbuddy Python and then PATH are searched. The script is only invoked with --check-only (read-only).</summary>
+    public string? BalancePython { get; set; }
+
+    /// <summary>Path to workbuddy_checkin.py. When empty, ~/.workbuddy/scripts/workbuddy_checkin.py is used.</summary>
+    public string? BalanceScript { get; set; }
+
+    /// <summary>How often (seconds) the remaining WorkBuddy credits are read while a quota card shows WorkBuddy.
+    /// Default 300 (5 minutes); values below 60 are clamped to 60.</summary>
+    public int BalanceIntervalSec { get; set; } = 300;
 }
 
 /// <summary>How far a session row itself draws a chat's step list: not at all (the details panel
@@ -1883,8 +1907,9 @@ public sealed partial class ConfigStore(string path)
         c.CodexBar ??= new();
         c.Plugins ??= new(StringComparer.Ordinal);
         // The same ids as the checkboxes in settings.html (cb_claude, cb_codex, cb_antigravity, cb_grok, cb_ollama, cb_vibe,
-        // cb_opencode, cb_zai, cb_minimax, cb_commandcode, cb_cline). OpenCode's quota comes from CodexBar (codexbar usage --provider opencode) (#1295).
-        c.CodexBar.Providers = (c.CodexBar.Providers ?? []).Where(p => p is "claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "opencode" or "zai" or "minimax" or "commandcode" or "cline").Distinct().ToArray();
+        // cb_opencode, cb_zai, cb_minimax, cb_commandcode, cb_cline, cb_workbuddy). OpenCode's quota comes from CodexBar
+        // (codexbar usage --provider opencode) (#1295). WorkBuddy credits are read from the local check-in script.
+        c.CodexBar.Providers = (c.CodexBar.Providers ?? []).Where(p => p is "claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "opencode" or "zai" or "minimax" or "commandcode" or "cline" or "workbuddy").Distinct().ToArray();
         c.CodexBar.PageSize = Math.Clamp(c.CodexBar.PageSize, 0, 6);
         c.CodexBar.RotateInterval = Math.Clamp(c.CodexBar.RotateInterval, 2, 300);
         c.Night ??= new();

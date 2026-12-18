@@ -20,7 +20,8 @@ public sealed record CodexUsage(string? Model, string? Effort, long? TotalInput,
     long? ContextWindow, long UpdatedAt);
 
 public sealed record QuotaProvider(string Id, string Name, string Plan, IReadOnlyList<QuotaLimit> Limits,
-    string? Extra, long? UpdatedAt, string? Error, CodexUsage? Codex = null, string Source = "local");
+    string? Extra, long? UpdatedAt, string? Error, CodexUsage? Codex = null, string Source = "local",
+    long? Balance = null, string? BalanceUnit = null);
 
 /// <summary>
 /// Collects quota usage of AI subscriptions:
@@ -322,7 +323,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
     internal IReadOnlyList<QuotaProvider> Snapshot(long now)
     {
         var external = _external;
-        var core = new[] { "claude", "codex", "antigravity", "grok", "ollama", "vibe", "zai", "minimax", "commandcode", "cline" }
+        var core = new[] { "claude", "codex", "antigravity", "grok", "ollama", "vibe", "zai", "minimax", "commandcode", "cline", "workbuddy" }
             .Select(id => id switch
             {
                 "codex" => CodexSnapshot(now, external.FirstOrDefault(p => p.Id == id)),
@@ -337,12 +338,14 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
                 "commandcode" => GrokSelect(_commandCode, external.FirstOrDefault(p => p.Id == id), now),
                 // a balance with no windows is a good reading, like Ollama and Grok
                 "cline" => GrokSelect(IsClineEnabled() ? _cline : null, external.FirstOrDefault(p => p.Id == id), now),
+                // WorkBuddy resource-pack credits read through the local check-in script; balance-only, no windows
+                "workbuddy" => GrokSelect(_workBuddyBalance, external.FirstOrDefault(p => p.Id == id), now),
                 "antigravity" => AntigravitySelect(_antigravity, external.FirstOrDefault(p => p.Id == id), now),
                 _ => CodexBar.Select(null, external.FirstOrDefault(p => p.Id == id), now),
             })
             .OfType<QuotaProvider>();
         var extra = external
-            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "zai" or "minimax" or "commandcode" or "cline"))
+            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "zai" or "minimax" or "commandcode" or "cline" or "workbuddy"))
             .Select(p => CodexBar.Select(null, p, now))
             .OfType<QuotaProvider>();
         return core.Concat(_extraClaudeView).Concat(extra).Select(p => Rolled(p, now)).ToList();
@@ -394,7 +397,8 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
     /// </summary>
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        await Task.WhenAll(RunUsageLoopAsync(ct), RunOverviewLoopAsync(ct), RunCodexLiveLoopAsync(ct));
+        await Task.WhenAll(RunUsageLoopAsync(ct), RunOverviewLoopAsync(ct), RunCodexLiveLoopAsync(ct),
+            RunWorkBuddyBalanceLoopAsync(ct));
     }
 
     private async Task RunCodexLiveLoopAsync(CancellationToken ct)
