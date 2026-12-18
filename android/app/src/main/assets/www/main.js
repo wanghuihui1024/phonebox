@@ -2086,6 +2086,7 @@ export const Q_STYLE = {
   vibe: { color: '#9b59b6', light: '#6c3483', logo: '◇' },
   kiro: { color: '#a78bfa', light: '#5b21b6', logo: 'ᗣ' },
   workbuddy: { color: '#818cf8', light: '#4338ca', logo: '◈' },
+  doubao: { color: '#60a5fa', light: '#1d4ed8', logo: '✦' },
 };
 
 export function fmtReset(ts) {

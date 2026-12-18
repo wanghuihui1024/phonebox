@@ -17,7 +17,7 @@ public sealed partial class QuotaMonitor
 
     internal const long WorkBuddyBalanceHealthyMs = 300_000;   // 5 minutes
     private const long WorkBuddyBalanceFailureMs = 60_000;  // retry a minute after a failure
-    private const long WorkBuddyBalanceTimeoutMs = 150_000; // the script may scan the client process memory for the key
+    private const long WorkBuddyBalanceTimeoutMs = 240_000; // the script scans the client process memory for the key; a full pass takes ~105s, so leave a wide margin
 
     private const string WorkBuddyBalanceId = "workbuddy";
     private const string WorkBuddyBalanceName = "WorkBuddy";
@@ -68,6 +68,7 @@ public sealed partial class QuotaMonitor
         var settings = config?.Get().WorkBuddy;
         var python = FindWorkBuddyPython(settings?.BalancePython);
         var script = FindWorkBuddyScript(settings?.BalanceScript);
+        log.LogInformation("workbuddy balance: python={Python} script={Script}", python, script);
 
         if (python is null || script is null)
         {
@@ -118,6 +119,7 @@ public sealed partial class QuotaMonitor
             var balance = ParseWorkBuddyBalance(stdout);
             if (balance is null)
             {
+                log.LogInformation("workbuddy balance: parse failed; stdout={Stdout}", stdout.Trim());
                 _workBuddyBalance = KeepWorkBuddyBalance("未能解析积分余额");
                 return false;
             }
@@ -133,6 +135,7 @@ public sealed partial class QuotaMonitor
                 null,
                 Balance: balance,
                 BalanceUnit: "积分");
+            log.LogInformation("workbuddy balance: {Balance} 积分", balance);
             return true;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -141,7 +144,7 @@ public sealed partial class QuotaMonitor
         }
         catch (Exception ex)
         {
-            log.LogDebug("workbuddy balance: {Message}", ex.Message);
+            log.LogInformation("workbuddy balance: {Message}", ex.Message);
             _workBuddyBalance = KeepWorkBuddyBalance("查询异常");
             return false;
         }

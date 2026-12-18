@@ -62,6 +62,8 @@ public sealed class AgentConfig
     public List<string> Stocks { get; set; } = [];
     /// <summary>WorkBuddy sessions and phone approvals (off by default).</summary>
     public WorkBuddyConfig WorkBuddy { get; set; } = new();
+    /// <summary>Doubao: a hand-entered static credit balance shown on the quota card (no public read-only API for the C-end points).</summary>
+    public DoubaoConfig Doubao { get; set; } = new();
     /// <summary>Cursor agent-transcript sessions on the AI sessions widget (off by default).</summary>
     public CursorConfig Cursor { get; set; } = new();
     /// <summary>Clipboard sharing with the paired phone (macOS only; off by default).</summary>
@@ -413,6 +415,19 @@ public sealed class AgentConfig
     /// Vibe is in the default provider list, so this is on by default when a page shows it.
     /// </summary>
     public bool ShowVibeQuota() => ShowProviderQuota("vibe");
+
+    /// <summary>
+    /// True when an enabled quota/codexbar widget lists Doubao, or the shared codexBar provider list does.
+    /// The Doubao balance is a hand-entered static number (the C-end points have no read-only API), so the shared
+    /// provider list is honored even when a widget has no explicit providers array.
+    /// </summary>
+    public bool ShowDoubaoQuota()
+    {
+        var shared = CodexBar?.Providers ?? [];
+        return Widgets(enabledPagesOnly: true).Any(w =>
+            w.Type is "codexbar" or "quotas" &&
+            (ProviderSelected(w, "doubao") || shared.Contains("doubao")));
+    }
 
     /// <summary>
     /// True when an enabled page shows quotas of this card: the exact id ("zai@work"), or a widget or ring set to
@@ -1139,6 +1154,18 @@ public sealed class WorkBuddyConfig
     /// <summary>How often (seconds) the remaining WorkBuddy credits are read while a quota card shows WorkBuddy.
     /// Default 300 (5 minutes); values below 60 are clamped to 60.</summary>
     public int BalanceIntervalSec { get; set; } = 300;
+}
+
+/// <summary>Doubao C-end points: a static, hand-entered balance. The client shows the points in its own menu but
+/// exposes no read-only API, so the number is maintained here by hand and rendered as a balance-only quota card.</summary>
+public sealed class DoubaoConfig
+{
+    /// <summary>Remaining points to show. Leave null to hide the Doubao card.</summary>
+    public long? Balance { get; set; } = 3296;
+    /// <summary>Unit shown next to the balance number.</summary>
+    public string? BalanceUnit { get; set; } = "点数";
+    /// <summary>Subtitle shown under the provider name.</summary>
+    public string Plan { get; set; } = "体验点数";
 }
 
 /// <summary>How far a session row itself draws a chat's step list: not at all (the details panel
@@ -2234,7 +2261,7 @@ public sealed partial class ConfigStore(string path)
         c.Plugins ??= new(StringComparer.Ordinal);
         // The same ids as the checkboxes in settings.html (cb_claude, cb_codex, cb_antigravity, cb_grok, cb_ollama, cb_vibe,
         // cb_opencode, cb_zai, cb_minimax, cb_commandcode, cb_cline, cb_kiro, cb_workbuddy). OpenCode's quota comes from CodexBar (codexbar usage --provider opencode) (#1295). WorkBuddy credits are read from the local check-in script.
-        c.CodexBar.Providers = (c.CodexBar.Providers ?? []).Where(p => p is "claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "opencode" or "opencodego" or "zai" or "minimax" or "kimi" or "commandcode" or "cline" or "kiro" or "workbuddy").Distinct().ToArray();
+        c.CodexBar.Providers = (c.CodexBar.Providers ?? []).Where(p => p is "claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "opencode" or "opencodego" or "zai" or "minimax" or "kimi" or "commandcode" or "cline" or "kiro" or "workbuddy" or "doubao").Distinct().ToArray();
         c.CodexBar.PageSize = Math.Clamp(c.CodexBar.PageSize, 0, 6);
         c.CodexBar.RotateInterval = Math.Clamp(c.CodexBar.RotateInterval, 2, 300);
         // the same rules as claude.extraCredentialDirs, and never ~/.codex itself: it is read already

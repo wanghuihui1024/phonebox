@@ -333,7 +333,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
     internal IReadOnlyList<QuotaProvider> Snapshot(long now)
     {
         var external = _external;
-        var core = new[] { "claude", "codex", "antigravity", "grok", "ollama", "vibe", "zai", "minimax", "opencodego", "kimi", "commandcode", "cline", "kiro", "workbuddy" }
+        var core = new[] { "claude", "codex", "antigravity", "grok", "ollama", "vibe", "zai", "minimax", "opencodego", "kimi", "commandcode", "cline", "kiro", "workbuddy", "doubao" }
             .Select(id => id switch
             {
                 "codex" => CodexSnapshot(now, external.FirstOrDefault(p => p.Id == id)),
@@ -355,12 +355,14 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
                 "kiro" => CodexBar.Select(IsKiroEnabled() ? _kiro : null, external.FirstOrDefault(p => p.Id == id), now),
                 // WorkBuddy resource-pack credits read through the local check-in script; balance-only, no windows
                 "workbuddy" => GrokSelect(_workBuddyBalance, external.FirstOrDefault(p => p.Id == id), now),
+                // Doubao C-end points: a hand-entered static balance, no polling; balance-only, no windows
+                "doubao" => DoubaoSnapshot(now),
                 "antigravity" => AntigravitySelect(_antigravity, external.FirstOrDefault(p => p.Id == id), now),
                 _ => CodexBar.Select(null, external.FirstOrDefault(p => p.Id == id), now),
             })
             .OfType<QuotaProvider>();
         var extra = external
-            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "zai" or "minimax" or "opencodego" or "kimi" or "commandcode" or "cline" or "kiro" or "workbuddy"))
+            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "zai" or "minimax" or "opencodego" or "kimi" or "commandcode" or "cline" or "kiro" or "workbuddy" or "doubao"))
             .Select(p => CodexBar.Select(null, p, now))
             .OfType<QuotaProvider>();
         return core.Concat(_extraClaudeView).Concat(ExtraCodexView(now)).Concat(_extraAccountView).Concat(extra).Select(p => Rolled(p, now)).ToList();
@@ -392,6 +394,31 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
 
     /// <summary>Grok is polled only while an enabled page shows Grok quotas. Unit tests without a config poll it.</summary>
     internal bool IsGrokEnabled() => config is null || config.Get().ShowGrokQuota();
+
+    /// <summary>Doubao's static card is shown only while an enabled page lists Doubao. Unit tests without a config show it.</summary>
+    internal bool IsDoubaoEnabled() => config is null || config.Get().ShowDoubaoQuota();
+
+    /// <summary>Builds the hand-entered Doubao balance card from the static config; null when hidden or left empty.</summary>
+    private QuotaProvider? DoubaoSnapshot(long now)
+    {
+        if (!IsDoubaoEnabled()) return null;
+        var settings = config?.Get().Doubao;
+        var balance = settings?.Balance;
+        if (balance is null) return null;
+        var unit = string.IsNullOrWhiteSpace(settings!.BalanceUnit) ? "点数" : settings.BalanceUnit!;
+        var plan = string.IsNullOrWhiteSpace(settings.Plan) ? "体验点数" : settings.Plan;
+        return new QuotaProvider(
+            "doubao",
+            "豆包",
+            plan,
+            [],
+            $"剩余 {balance} {unit}",
+            now,
+            null,
+            Source: "local",
+            Balance: balance,
+            BalanceUnit: unit);
+    }
 
     /// <summary>Antigravity is polled only while an enabled page shows Antigravity quotas. Unit tests without a config poll it.</summary>
     internal bool IsAntigravityEnabled() => config is null || config.Get().ShowAntigravityQuota();
