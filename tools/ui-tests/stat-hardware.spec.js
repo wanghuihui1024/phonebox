@@ -29,11 +29,13 @@ test('home-size CPU and GPU tiles carry the model, the sensors and the GPU memor
   ]);
   const cpu = page.locator('.w-stat').nth(0), gpu = page.locator('.w-stat').nth(1);
   await expect(cpu.locator('.t-label')).toHaveText('CPU · Ryzen 9 7950X');
-  await expect(cpu.locator('.t-sub')).toHaveText(/^\d+°C · \d+ W$/);
+  // the CPU tile keeps the sensors in the value's row, beside the percentage, so its sub line stays empty
+  await expect(cpu.locator('.t-sens')).toHaveText(/^\d+°C · \d+ W$/);
+  await expect(cpu.locator('.t-sub')).toBeHidden();
   await expect(gpu.locator('.t-label')).toHaveText('GPU · RTX 4080');
   await expect(gpu.locator('.t-sub').first()).toHaveText(/^\d+°C · \d+ W · Fan 34%$/);
   await expect(gpu.locator('.t-sub2')).toHaveText(/^\d+(\.\d)?\/16 GB · 2520 MHz$/);
-  for (const line of [cpu.locator('.t-label'), cpu.locator('.t-sub'), gpu.locator('.t-label'), gpu.locator('.t-sub').first(), gpu.locator('.t-sub2')])
+  for (const line of [cpu.locator('.t-label'), cpu.locator('.t-val'), cpu.locator('.t-sens'), gpu.locator('.t-label'), gpu.locator('.t-sub').first(), gpu.locator('.t-sub2')])
     expect(await fits(line)).toBe(true);
 });
 
@@ -58,7 +60,7 @@ test('with the option off the tiles are the plain ones', async ({ page }) => {
 test('a tile without a metric is the CPU tile, with the option too', async ({ page }) => {
   await show(page, [{ id: 'cpu', type: 'stat', x: 0, y: 4, w: 3, h: 2, options: { details: true } }]);
   await expect(page.locator('.w-stat .t-label')).toHaveText('CPU · Ryzen 9 7950X');
-  await expect(page.locator('.w-stat .t-sub')).toHaveText(/^\d+°C · \d+ W$/);
+  await expect(page.locator('.w-stat .t-sens')).toHaveText(/^\d+°C · \d+ W$/);
 });
 
 test('a one-row GPU tile drops the memory line', async ({ page }) => {

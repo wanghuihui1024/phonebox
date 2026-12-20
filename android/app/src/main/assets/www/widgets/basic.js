@@ -860,16 +860,20 @@ W.stat = {
     if (ram) box.classList.add('stat-ram');
     let c = color(m.color);
     box.style.setProperty('--c', c);
-    const canvas = h('canvas');
-    const lbl = h('div', 't-label', tp(m.label));
-    const val = h('b', null, '—'), unit = h('small'), sub = h('div', 't-sub', ' ');
-    box.append(canvas, lbl, h('div', 't-val', val, unit), sub);
     // "Show the model and more sensors": a CPU or GPU tile carries the model in the label, so the line below can hold
     // the sensors; the GPU tile has a second line for memory and clock. Off, the tile is the plain one. The metric is
     // the one the tile shows: CPU too when none is set, as in METRICS' fallback above.
     const shown = METRICS[o.metric] ? o.metric : 'cpu';
     const cpuTile = o.details === true && shown === 'cpu', gpuTile = o.details === true && shown === 'gpu';
     if (cpuTile || gpuTile) box.classList.add('stat-named');
+    // The CPU tile keeps its temperature and power in the value's own row, to the right of the percentage, as the GPU
+    // details card has them beside the load: the model is in the label, so the line below the value stays empty.
+    const sens = cpuTile ? h('span', 't-sens', ' ') : null;
+    if (sens) box.classList.add('stat-inline');
+    const canvas = h('canvas');
+    const lbl = h('div', 't-label', tp(m.label));
+    const val = h('b', null, '—'), unit = h('small'), sub = h('div', 't-sub', ' ');
+    box.append(canvas, lbl, h('div', 't-val', val, unit, ...(sens ? [sens] : [])), sub);
     const sub2 = gpuTile ? h('div', 't-sub t-sub2', ' ') : null;
     if (sub2) box.append(sub2);
     if (o.metric === 'cpu') bindCpuDetails(box);
@@ -889,7 +893,8 @@ W.stat = {
         if (cpuTile) {
           const name = cpuModel(s.pc?.cpuName);
           lbl.textContent = name ? `${tp(m.label)} · ${name}` : tp(m.label);
-          line = cpuSensors(s.pc); // without sensors the line stays empty: the name is in the label already
+          sens.replaceChildren(h('bdi', null, cpuSensors(s.pc)));
+          line = ''; // the sensors sit beside the percentage (see stat-inline), not below it
         } else if (gpuTile) {
           const g = s.pc?.gpu;
           const name = g?.name ? shortGpu(g.name).replace(/^GeForce\s+/i, '') : '';
