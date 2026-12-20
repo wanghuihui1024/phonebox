@@ -14,7 +14,7 @@ public sealed class MediaMonitor : BackgroundService
     private readonly ILogger<MediaMonitor> log;
     private readonly ConfigStore? _config;
     private readonly MacMediaStream _macMedia;
-    private const int MaxArtBytes = 5 * 1024 * 1024;
+    internal const int MaxArtBytes = 5 * 1024 * 1024;
     private static readonly TimeSpan ArtDeadline = TimeSpan.FromSeconds(5);
     private static readonly HttpClient Http = CreatePublicHttpClient();
     // A user can trust one origin. A redirect from it must not inherit that trust.
@@ -68,6 +68,17 @@ public sealed class MediaMonitor : BackgroundService
     internal Func<string, long?> AppPosition { get; set; } = ReadAppPosition;
     /// <summary>Replaces host tool calls in polling tests.</summary>
     internal Func<(MediaSnapshot?, string)>? ReadPlatform { get; set; }
+    /// <summary>The cover embedded in a local file with these tags (title, artist, album); a test supplies its own.</summary>
+    internal Func<string, string, string, CancellationToken, AlbumArt?> FindLocalArt { get; set; } =
+        (title, artist, album, ct) => LocalFileArt.Find(title, artist, album, ct);
+    /// <summary>Whether a Now playing widget on an enabled page has "Cover from your music files" on; a test sets its own.</summary>
+    internal Func<bool> LocalArtWanted { get; set; }
+    /// <summary>The whole lookup, the Spotlight search and the reading of the files together, ends after this.</summary>
+    internal static readonly TimeSpan LocalArtDeadline = TimeSpan.FromSeconds(3);
+    // the local file's cover for the track under _macLocalArtKey, looked up once per track, in the background
+    private string _macLocalArtKey = "";
+    /// <summary>The lookup for the current track (null before the first one); a test waits for it.</summary>
+    internal Task<AlbumArt?>? LocalArtLookup { get; private set; }
     internal TimeSpan ActivePollInterval { get; set; } = ActivePoll;
     internal TimeSpan IdlePollInterval { get; set; } = IdlePoll;
     private string _macSourceKey = "";
@@ -108,6 +119,7 @@ public sealed class MediaMonitor : BackgroundService
     {
         this.log = log;
         _config = config;
+        LocalArtWanted = () => LocalArtWantedBy(_config?.Get());
         _macMedia = macMedia ?? new MacMediaStream(log);
         _macMedia.Updated += Wake;
     }
@@ -238,6 +250,13 @@ public sealed class MediaMonitor : BackgroundService
             if (_macArtKey.Length > 0) { _macArtKey = ""; _macArtEncoded = ""; _artUrl = "\0"; }
             if (OperatingSystem.IsLinux()) art = SandboxedArtUrl(art, _readPlayer, PlayerRoot);
             var artKey = ArtKey(art);
+            // Spotify's AppleScript has no artwork url for a song from its Local Files: the file's own cover, looked up
+            // by the song's tags (the empty url is the same for every such song)
+            var localFile = OperatingSystem.IsMacOS() && string.IsNullOrEmpty(art) && snap.App == "Spotify";
+            // the option is part of the key: turned on during a song, the cover is looked up; turned off, it goes
+            // read once per poll: the key and the lookup must agree when Settings saves in between
+            var wanted = localFile && LocalArtWanted();
+            if (localFile) artKey = (wanted ? "local\n" : "local-off\n") + snap.Title + "\n" + snap.Artist + "\n" + snap.Album;
             var trusted = OperatingSystem.IsLinux() && IsTrustedArtOrigin(art, _config?.Get().MediaArtworkOrigin);
             // a local server's artwork that could not be read (the server was restarting) is tried again after a wait
             // that grows to five minutes; a picture that was read is kept, and public artwork is not asked for again
@@ -247,7 +266,8 @@ public sealed class MediaMonitor : BackgroundService
                 if (artKey != _artUrl || trusted != _trustedArt) { _artRetryAt = 0; _artBackoff = 0; }
                 _artUrl = artKey;
                 _trustedArt = trusted;
-                var loaded = await LoadArt(art, trusted);
+                // AppleScript gives a streamed song's artwork url at once: an empty one is a local file, so no grace here
+                var loaded = localFile ? await LocalArtAsync(wanted, "applescript", snap.Title, snap.Artist, snap.Album) : await LoadArt(art, trusted);
                 if (loaded is null && trusted && !string.IsNullOrEmpty(art))
                 {
                     _artBackoff = Math.Min(300_000, _artBackoff == 0 ? 10_000 : _artBackoff * 2);
@@ -717,7 +737,20 @@ public sealed class MediaMonitor : BackgroundService
             if (artKey != _macArtKey) { _macArtKey = artKey; _macArtEncoded = ""; Art = null; _macArtMissingSince = null; }
             var encoded = Str("ArtworkData", "artworkData");
             if (encoded.Length > 0) _macArtMissingSince = null;
-            if (encoded.Length == 0)
+            else _macArtMissingSince ??= now;
+            // Spotify publishes no artwork for a song from its Local Files: the file's own cover is shown instead. A streamed
+            // song's cover can come a moment after its title, so the search waits out ArtMissingGrace first: a local file with
+            // the same tags must not flash its cover before Spotify's
+            var local = encoded.Length == 0 && bundle == "com.spotify.client" && now - _macArtMissingSince!.Value >= ArtMissingGrace
+                ? LocalArt(artKey, title, artist, album) : null;
+            if (local is not null)
+            {
+                _macArtEncoded = "";
+                // the same picture found through the other reader (AppleScript) is not a new cover for the phone
+                if (Art is null || Art.Mime != local.Mime || !Art.Bytes.AsSpan().SequenceEqual(local.Bytes)) { Art = local; _artId++; }
+                else Art = local;
+            }
+            else if (encoded.Length == 0)
             {
                 // the same track without its artwork: keep the cover through a short gap (see ArtMissingGrace)
                 _macArtMissingSince ??= now;
@@ -821,6 +854,48 @@ public sealed class MediaMonitor : BackgroundService
         var match = tabs.FirstOrDefault(parts => parts[1].Contains(title, StringComparison.OrdinalIgnoreCase));
         return match?[0] ?? "";
     }
+
+    /// <summary>
+    /// The local file's cover for this track, when its lookup is done (null until then): Spotlight is asked once per track,
+    /// not on every reading, and in the background, so a reading never waits for it; the next reading shows it. Keyed by
+    /// the tags, not the track: at a track change Now Playing can show the new title with the old artist for a moment
+    /// (Spotify: checked), and the miss for that mix must not stand for the whole track.
+    /// </summary>
+    private AlbumArt? LocalArt(string artKey, string title, string artist, string album)
+    {
+        var lookup = StartLocalArt(LocalArtWanted(), artKey, title, artist, album);
+        return lookup is { IsCompletedSuccessfully: true } ? lookup.Result : null;
+    }
+
+    /// <summary>The same for the AppleScript reader, which waits for the lookup (at most <see cref="LocalArtDeadline"/>).</summary>
+    private async Task<AlbumArt?> LocalArtAsync(bool wanted, string artKey, string title, string artist, string album) =>
+        StartLocalArt(wanted, artKey, title, artist, album) is { } lookup ? await lookup : null;
+
+    private Task<AlbumArt?>? StartLocalArt(bool wanted, string artKey, string title, string artist, string album)
+    {
+        if (!wanted) { _macLocalArtKey = ""; return null; }
+        var key = artKey + "\n" + title + "\n" + artist + "\n" + album;
+        if (_macLocalArtKey == key && LocalArtLookup is { } running) return running;
+        _macLocalArtKey = key;
+        var lookup = LookUpLocalArt(title, artist, album);
+        LocalArtLookup = lookup;
+        // the reading after it finishes shows the cover, not the one a second later
+        _ = lookup.ContinueWith(_ => Wake(), TaskScheduler.Default);
+        return lookup;
+    }
+
+    /// <summary>One deadline for the whole lookup: the search and the reading run on the thread pool, and the cover is given up on
+    /// when they take longer (a file being read keeps its thread until the read ends, never the poll).</summary>
+    private async Task<AlbumArt?> LookUpLocalArt(string title, string artist, string album)
+    {
+        using var deadline = new CancellationTokenSource(LocalArtDeadline);
+        try { return await Task.Run(() => FindLocalArt(title, artist, album, deadline.Token), deadline.Token).WaitAsync(LocalArtDeadline); }
+        catch (Exception ex) { log.LogDebug("media: local artwork: {Msg}", ex.Message); return null; }
+    }
+
+    /// <summary>"Cover from your music files" (localFileArt) on a Now playing widget of an enabled page.</summary>
+    internal static bool LocalArtWantedBy(AgentConfig? cfg) =>
+        OperatingSystem.IsMacOS() && cfg?.Widgets(enabledPagesOnly: true).Any(w => w.Type == "media" && w.Bool("localFileArt") == true) == true;
 
     private static AlbumArt? DecodeMacArt(string encoded)
     {

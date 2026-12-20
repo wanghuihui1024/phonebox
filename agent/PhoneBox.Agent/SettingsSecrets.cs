@@ -37,6 +37,10 @@ internal static class SettingsSecrets
         if (settings["claude"] is JsonObject claude && claude["remoteMachines"] is JsonArray machines)
             foreach (var m in machines)
                 if (m is JsonObject mo) mo.Remove("key");
+        // each IP camera's address, which usually carries its user:password@; its id stays, so a save without it keeps it
+        if (settings["cameras"] is JsonObject cameras && cameras["sources"] is JsonArray sources)
+            foreach (var c in sources)
+                if (c is JsonObject co) co.Remove("url");
     }
 
     /// <summary>
@@ -81,7 +85,60 @@ internal static class SettingsSecrets
         if (proposed.Photos is { } photos && stored.Photos is { } oldPhotos)
             photos.ImmichKey = Or(HasValue(body, "photos", "immichKey") ? photos.ImmichKey ?? "" : null, oldPhotos.ImmichKey,
                 SameAddress(photos.ImmichUrl, oldPhotos.ImmichUrl)) ?? "";
+        // a camera sent without its address keeps the stored address of the same id and kind; a row with a new id gets none
+        if (proposed.Cameras?.Sources is { } cameras && stored.Cameras?.Sources is { } oldCameras)
+            foreach (var i in CamerasWithoutUrl(body))
+                // ids are compared as the settings store them (trimmed, lower case); a row with no id gets a new one later
+                if (i < cameras.Count && cameras[i] is { } cam && string.IsNullOrEmpty(cam.Url) && (cam.Id ?? "").Trim().ToLowerInvariant() is { Length: > 0 } id
+                    && oldCameras.FirstOrDefault(o => o.Id == id && CameraKind(o.Kind) == CameraFeeds.RtspKind && CameraKind(cam.Kind) == CameraFeeds.RtspKind) is { Url.Length: > 0 } old)
+                {
+                    cam.Url = old.Url;
+                    kept = true;
+                }
         return kept;
+    }
+
+    /// <summary>A camera's kind as the settings store it: only the screen and a tab are kinds of their own, anything else is an IP camera.</summary>
+    private static string CameraKind(string? kind) => kind?.Trim() switch
+    {
+        CameraFeeds.DesktopKind => CameraFeeds.DesktopKind,
+        CameraFeeds.TabKind => CameraFeeds.TabKind,
+        _ => CameraFeeds.RtspKind,
+    };
+
+    /// <summary>The places in cameras.sources of the JSON whose rows give no address (none, or null), names in any letter case.</summary>
+    private static List<int> CamerasWithoutUrl(string body)
+    {
+        List<int> rows = [];
+        try
+        {
+            using var doc = JsonDocument.Parse(body, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return rows;
+            JsonElement? sources = null;
+            foreach (var s in doc.RootElement.EnumerateObject()) // a repeated member is read last-wins
+                if (s.Name.Equals("cameras", StringComparison.OrdinalIgnoreCase))
+                {
+                    sources = null;
+                    if (s.Value.ValueKind == JsonValueKind.Object)
+                        foreach (var f in s.Value.EnumerateObject())
+                            if (f.Name.Equals("sources", StringComparison.OrdinalIgnoreCase)) sources = f.Value;
+                }
+            if (sources is not { ValueKind: JsonValueKind.Array } list) return rows;
+            var i = 0;
+            foreach (var row in list.EnumerateArray())
+            {
+                if (row.ValueKind == JsonValueKind.Object)
+                {
+                    var has = false;
+                    foreach (var f in row.EnumerateObject())
+                        if (f.Name.Equals("url", StringComparison.OrdinalIgnoreCase)) has = f.Value.ValueKind != JsonValueKind.Null;
+                    if (!has) rows.Add(i);
+                }
+                i++;
+            }
+        }
+        catch (JsonException) { }
+        return rows;
     }
 
     /// <summary>OBS's address as it will be used: an empty one is the default the settings put back.</summary>

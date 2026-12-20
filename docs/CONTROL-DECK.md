@@ -184,7 +184,18 @@ for five seconds. Microphones are never read: an output without a listed monitor
 application goes away. That property is PipeWire's, so meters start only when `pactl info` names a server "on
 PipeWire"; under PulseAudio itself no capture starts and the levels stay at 0. KDE Plasma still lists any monitor capture as "using the microphone" in its tray (as it does for
 other mixers' meters), so the indicator shows PhoneBox while the meters run. Ducking, which waits for signal on a
-microphone, does not start on Linux. On macOS, on Linux without `pactl`, and on Linux
+microphone, does not start on Linux.
+
+On macOS the agent reads every output and microphone from Core Audio, with nothing to install: each one's volume and
+mute, and switching the default output and microphone, so the device volume, microphone, push-to-talk, emergency mute,
+audio profiles and output/input selection widgets (Output selection, Microphone selection, Audio devices) work. A
+device with both directions, such as a USB or Bluetooth headset, is listed once as an output and once as a microphone;
+its id is `output:` or `input:` followed by Core Audio's device UID, which stays the same across reconnects and
+restarts. macOS has one default device per direction, so all three Windows roles follow it, as on Linux. Hidden devices
+are left out; a Continuity microphone (an iPhone) is listed while it is there. macOS has no public interface for
+application streams, so the application mixer and application volume say they are only on Windows, and the channel
+balance does too, as per-channel volumes are not listed; level meters stay at 0. A widget saved with the system output
+that macOS listed before (`default`) follows the default output. On Linux without `pactl`, and on Linux
 where `pactl` has not yet reached a sound server (PipeWire without pipewire-pulse), master volume/media controls
 remain available. Once `pactl` has answered, a sound server that stops answering shows the audio widgets as
 unavailable. On Linux/macOS soundboard/radio

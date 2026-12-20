@@ -139,3 +139,10 @@ html[data-theme="neumorphism"] .dev-servers .dev-card,html[data-theme="neumorphi
 .dev-servers .deck-button[aria-disabled="true"]{opacity:.4;cursor:default}
 .dev-servers .deck-button:focus-visible{outline:2px solid var(--accent,#fff);outline-offset:-3px}
 @media (prefers-reduced-motion:reduce){.dev-busy .dev-dot{animation:none}}
+.deck-app-output-head{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;width:100%}
+.deck-app-output{min-width:0;max-width:50%;min-height:28px;padding:3px 5px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deck-app-output[hidden]{display:none}
+.deck-app-output-picker{margin:auto;color:var(--text,#f1f5f9);width:min(360px,calc(100% - 24px))}
+.deck-app-output-picker::backdrop{background:#0009}
+.deck-app-output-options{display:grid;gap:6px;margin-top:12px}
+.deck-app-output-options>button{overflow-wrap:anywhere}

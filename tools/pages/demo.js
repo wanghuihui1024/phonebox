@@ -27,7 +27,7 @@
     ['screenoff', 'Screen Off', '🌙', '#8b5cf6'], ['lock', 'Lock', '🔒', '#ef4444'], ['settings', 'Settings', '⚙️', '#94a3b8'],
   ].map(([id, label, icon, color]) => ({ id, label, icon, color, cmd: id === 'mute' ? 'builtin:mute' : 'demo', args: null, toggle: false }));
   const PAGES = ['home', 'dashboard', 'ai', 'work', 'system', 'procs', 'deck', 'music', 'status', 'ambient', 'world', 'daily', 'markets', 'feeds', 'focus', 'calm', 'clock', 'automation', 'planner', 'nightstand', 'weekend', 'focuswork',
-    'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck', 'desktop', 'music-visualizer', 'hermes', 'second-brain', 'weather'];
+    'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck', 'desktop', 'music-visualizer', 'hermes', 'second-brain', 'weather', 'truenas'];
 
   let catalog = null;
   async function loadCatalog() {
@@ -68,7 +68,7 @@
       deviceSerial: null, adbPath: null,
       weather: { city: 'Tallinn', lat: 59.437, lon: 24.745, unit: 'celsius', model: '' },
       night: { enabled: false, start: '00:30', end: '07:30', brightness: 0.02 },
-      display: { appearance: null, showSeconds: true, hour12: false, idleReturnSec: 0, vibrate: true, confirmHighRiskSecondTap: true, volumeKeys: true, orientation: 'landscape', theme: 'default', eInk: false, accent: '#2dd4bf',
+      display: { appearance: null, showSeconds: true, newYearShow: true, hour12: false, idleReturnSec: 0, vibrate: true, confirmHighRiskSecondTap: true, volumeKeys: true, orientation: 'landscape', theme: 'default', eInk: false, accent: '#2dd4bf',
         pixelShift: false, idleDimMin: 0,
         artTint: true, autoBrightness: false, nightWhenDark: false, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, pin: false, homeScreen: false, keepAwake: true, openOnConnect: true, followComputerLock: false,
         homePage: null, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30 },
@@ -110,6 +110,7 @@
       obs: { enabled: true, url: 'ws://127.0.0.1:4455', password: null },
       klipper: { enabled: true, printers: [{ name: 'Snapmaker U1', host: '192.168.1.50', port: 7125 }, { name: 'Voron', host: '192.168.1.51', port: 7125 }] },
       octoPrint: { enabled: true, printers: [{ name: 'Ender 3', host: '192.168.1.60', port: 80 }, { name: 'Prusa MK3S', host: '192.168.1.61', port: 80 }] },
+      trueNas: { enabled: true, servers: [{ name: 'NAS', host: '192.168.1.70', port: 443, username: 'phonebox', apiKeySet: true, fingerprint: '3f9a0c71d2e84b5a96c3e1f07b2d48a5c6e9f1032b7d4a8e5c1f9b3d7a2e6c40' }] },
       gitea: { enabled: true, host: 'https://gitea.example.com' },
     };
     c = JSON.parse(JSON.stringify(c, (_, v) => v === null ? undefined : v)); // the agent leaves unset (null) settings out
@@ -219,8 +220,8 @@
       // (see button-cover.spec.js); without one the key keeps its emoji.
       shortcuts: (c.shortcuts || []).map(({ id, label, icon, color, toggle, cmd, longPress, subPage, subPageHold, cycle, iconRev, iconUpload, iconSize, iconStyle }) => ({ id, label, icon, color, iconStyle: typeof iconStyle === 'string' && iconStyle.trim().toLowerCase() === 'tile' ? 'tile' : undefined, iconSize: typeof iconSize === 'string' && ['m', 'l', 'max'].includes(iconSize.trim().toLowerCase()) ? iconSize.trim().toLowerCase() : undefined, toggle: !!toggle || cmd === 'builtin:mute', cycle: cmd === 'builtin:cycle' && (cycle || []).length > 0, subPage: (c.pages || []).some((p) => p.id === subPage && p.enabled !== false) ? subPage : undefined, subPageHold: !!subPageHold, hold: !!longPress && longPress !== id && (c.shortcuts || []).some((x) => x.id === longPress), iconRev: iconRev ?? null, iconUpload: iconUpload === true })),
       rules: (c.rules || []).map(({ id, name, enabled, when }) => ({ id, name, enabled: enabled !== false, when })),
-      // like AgentConfig.ToPublic: each camera's rate, and whether it is this computer's screen; never its name or address
-      cameras: (c.cameras?.sources || []).map((s) => ({ id: s.id, fps: s.fps || 5, screen: s.kind === 'desktop' || s.kind === 'tab' })),
+      // like AgentConfig.ToPublic: each camera's rate, and whether it is this computer's screen or desktop; never its name or address
+      cameras: (c.cameras?.sources || []).map((s) => ({ id: s.id, fps: s.fps || 5, screen: s.kind === 'desktop' || s.kind === 'tab', desktop: s.kind === 'desktop' })),
       charge: { enabled: !!c.charge?.enabled, min: c.charge?.min ?? 50, max: c.charge?.max ?? 80,
         reminders: c.charge?.reminders === true, reminderAutoDismiss: c.charge?.reminderAutoDismiss === true },
       // like MqttActions.ForPhone: the actions an MQTT widget on an enabled page lists with its control option on, without
@@ -335,12 +336,14 @@
   function state(since) {
     const [title, artist, album, dur] = TRACKS[player.track];
     return {
-      update: window.__demoUpdate || null, ts: now(), host: 'DESK-PC', os: window.__demoOs || 'windows', cfgVersion: cfgVersion(), pushVersion, evSeq: seq, rules: ['music'], rulesPaused: rulesPaused > now() ? rulesPaused : null,
+      update: window.__demoUpdate || null, ts: now(), host: 'DESK-PC', os: window.__demoOs || 'windows', phoneMic: window.__demoPhoneMic || null, cfgVersion: cfgVersion(), pushVersion, evSeq: seq, rules: ['music'], rulesPaused: rulesPaused > now() ? rulesPaused : null,
       events: since == null ? [] : events.filter((e) => e.seq > since),
       pc: {
         cpu: Math.max(1, wave(37, 8, 46, 0, 6)), cpuName: 'AMD Ryzen 9 7950X 16-Core Processor', cpuTemp: wave(60, 52, 68), cpuPower: wave(41, 38, 96, 2, 4),
+        cpuCores: Array.from({ length: 16 }, (_, i) => ({ number: i + 1, clockMhz: wave(30, 3200, 5400, i, 40) })),
         ramUsedGb: wave(120, 21, 24), ramTotalGb: 64, swapUsedGb: wave(90, 1.2, 2.4), swapTotalGb: 8, netDownBps: Math.max(0, wave(23, 0.2e6, 9e6, 0, 1e6)), netUpBps: Math.max(0, wave(17, 40e3, 600e3, 1, 50e3)),
         uptimeSec: 3 * 86400 + 5 * 3600 + Math.floor((now() - START) / 1000), seq: Math.floor(now() / 1000),
+        battery: (window.__demoOs || 'windows') === 'windows' ? { percent: 72, status: 'battery', secondsRemaining: 8100 } : null,
         disks: [{ name: 'C:', usedGb: 612, totalGb: 1000, isSystem: true }, { name: 'D:', usedGb: 1450, totalGb: 2000 }, { name: 'E:', usedGb: 310, totalGb: 4000 }],
         ...(() => {
           const gpus = [
@@ -540,8 +543,16 @@
         notificationItems: [
           { repo: 'acme/web', title: 'Dark mode for the dashboard', type: 'PullRequest', reason: 'review_requested', number: 1288, updated: n - 4 * 60e3 },
           { repo: 'acme/api', title: 'Deploy failed on main', type: 'CheckSuite', reason: 'ci_activity', number: 0, updated: n - 20 * 60e3 },
-          { repo: 'acme/cli', title: 'Crash when the config file is empty', type: 'Issue', reason: 'mention', number: 61, updated: n - 3 * 3600e3 }] },
+          { repo: 'acme/cli', title: 'Crash when the config file is empty', type: 'Issue', reason: 'mention', number: 61, updated: n - 3 * 3600e3 }],
+        counters: {
+          toReview: { me: 3, team: 2, available: true },
+          myPrs: 4,
+          needsMe: { changesRequested: 1, unansweredThreads: 1 },
+          ciFailed: 1,
+          mentions: 2
+        } },
       // the same hook state and approval switch the settings page's demo shows (/api/workbuddy/hook, the defaults)
+      // plus the usage aggregates the details panel draws (showUsage on: today, this month, the busiest models)
          hermes: { online: true, titles: true, agents: [
          { name: 'arquitecto', status: 'idle', tokens: 412000, cost: 1.24, sessions: 12, lastActive: now() - 3 * 3600e3, model: 'upstage/solar-mini-4-5:free' },
          { name: 'backend', status: 'busy', tokens: 187000, cost: 0.52, sessions: 5, lastActive: now() - 40e3, model: 'upstage/solar-mini-4-5:free' },
@@ -573,13 +584,41 @@
   const DEMO_APPS = ['Calculator', 'Calendar', 'Figma', 'Finder', 'Mail', 'Maps', 'Music', 'Notes', 'OBS', 'Photos', 'Safari', 'Slack',
     'Spotify', 'System Settings', 'Terminal', 'Visual Studio Code', 'Xcode', 'Zoom']
     .map((name, i) => ({ id: 'demo-app-' + i, name, hue: (i * 47) % 360 }));
-  const procs = () => ({ total: 312, groupCount: 141, groups: PROCS.map(([name, title, count, cpu, memMb]) =>
-    ({ name, title, count, cpu: Math.round(cpu * rnd(0.8, 1.2) * 10) / 10, memMb, locked: name === 'explorer', hasIcon: false })) });
-  function procDetail(name) {
+  // Group by app (the agent's ?group=app, #1659): helper processes (name, count, CPU, MB) that belong to an app of the list
+  // above, and the app each program of the list belongs to; the rest stays one row per program
+  const PROC_HELPERS = { chrome: [['Google Chrome Helper (Renderer)', 11, 3.1, 1500], ['Google Chrome Helper (GPU)', 1, 0.9, 410]],
+    code: [['Code Helper (Renderer)', 6, 2.2, 900], ['Code Helper (Plugin)', 2, 0.4, 260]], slack: [['Slack Helper', 3, 0.3, 280]] };
+  const PROC_APP = { chrome: 'Google Chrome', code: 'Visual Studio Code', slack: 'Slack', claude: 'Claude' };
+  const appRows = () => {
+    const rows = new Map();
+    for (const [name, title, count, cpu, memMb] of PROCS) {
+      const own = PROC_APP[name], key = own ? 'app:' + own : name, row = rows.get(key) || { name: key, title: own || title, count: 0, cpu: 0, memMb: 0, locked: name === 'explorer', hasIcon: false };
+      row.count += count; row.cpu += cpu; row.memMb += memMb;
+      for (const [, n, c, m] of PROC_HELPERS[name] || []) { row.count += n; row.cpu += c; row.memMb += m; }
+      rows.set(key, row);
+    }
+    return [...rows.values()].map((r) => ({ ...r, cpu: Math.round(r.cpu * rnd(0.8, 1.2) * 10) / 10 })).sort((a, b) => b.cpu - a.cpu);
+  };
+  const procs = (byApp) => {
+    const groups = byApp ? appRows() : PROCS.map(([name, title, count, cpu, memMb]) =>
+      ({ name, title, count, cpu: Math.round(cpu * rnd(0.8, 1.2) * 10) / 10, memMb, locked: name === 'explorer', hasIcon: false }));
+    return { total: 312, groupCount: byApp ? groups.length : 141, groups };
+  };
+  function procDetail(name, byApp) {
+    const app = name.startsWith('app:') ? name.slice(4) : null;
+    // an app's processes: its programs from the list and their helpers, each with its own name
+    const members = app ? PROCS.filter((x) => PROC_APP[x[0]] === app).flatMap((x) => [[x[1], x[2], x[3], x[4], x[0]], ...(PROC_HELPERS[x[0]] || []).map(([n, c, u, m]) => [n, c, u, m, null])]) : [];
+    if (app) {
+      const instances = members.flatMap(([own, count, cpu, memMb]) => Array.from({ length: count }, (_, i) => ({
+        pid: 5000 + i * 11 + own.length * 100, cpu: Math.round((cpu / count) * 10) / 10, memMb: Math.round(memMb / count), startedAt: now() - (i + 1) * 900e3,
+        locked: false, session: null, window: null, args: i ? '--type=renderer' : null, name: own })));
+      return { name, title: app, locked: false, instances };
+    }
     const p = PROCS.find((x) => x[0] === name) || PROCS[0];
     return { name: p[0], title: p[1], locked: p[0] === 'explorer', instances: Array.from({ length: p[2] }, (_, i) => ({
       pid: 4100 + i * 37, cpu: Math.round((p[3] / p[2]) * 10) / 10, memMb: Math.round(p[4] / p[2]), startedAt: now() - (i + 1) * 1800e3,
-      locked: p[0] === 'explorer', session: p[0] === 'claude' && i < 3 ? ['api-gateway', 'docs-site', 'infra'][i] : null, window: null, args: i ? '--type=renderer' : null })) };
+      locked: p[0] === 'explorer', session: p[0] === 'claude' && i < 3 ? ['api-gateway', 'docs-site', 'infra'][i] : null, window: null, args: i ? '--type=renderer' : null,
+      ...(byApp ? { name: p[0] } : {}) })) };
   }
 
   const ART = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs>' +
@@ -613,6 +652,12 @@
     [[`${p.id}/${w.id}`, w], ...(w.type === 'stack' ? (w.options?.widgets || []).map((x, i) => [x, i]).filter(([x]) => x.enabled !== false)
       .map(([x, i]) => [`${p.id}/${w.id}:${x.id || `card-${i}`}`, x]) : [])]))
     .find(([k, w]) => w.type === type && k === key)?.[1];
+  // like CameraFeeds.Controls: a Camera widget with "control" on this computer's desktop, while the screen switch is on
+  const demoScreenControl = (c, key) => {
+    const w = panelWidget(c, key, 'camera');
+    return !!w && w.options?.control === true && c.cameras?.desktop === true
+      && (c.cameras?.sources || []).some((s) => s.id === w.options?.camera && s.kind === 'desktop');
+  };
   const consoleWidget = (c, key) => panelWidget(c, key, 'app-console');
   const DEMO_CONSOLE = { id: 'photoshop', label: 'Photoshop', keys: ['Brush', 'Eraser', 'Undo', 'Redo', 'Zoom in', 'Zoom out', 'Fit', 'Save'],
     dial: { left: true, right: true, press: true } };
@@ -639,8 +684,12 @@
       { id: 'saver', name: 'Power saver', kind: 'power-plan', state: 'Available', available: true }], midi: [],
   };
   const actionState = {}; // what a configured control last did: "Running", "Finished", "Stopped"…
-  // the agent's audio backend: Windows Core Audio, or pactl on Linux (__demoPulse); otherwise the system output only
-  const basicDeckAudio = () => (window.__demoOs || 'windows') !== 'windows' && !window.__demoPulse;
+  // the agent's audio backend: Windows Core Audio, Core Audio on macOS (every device, no application streams, no
+  // per-channel volume), or pactl on Linux (__demoPulse); otherwise the system output only
+  const macDeckAudio = () => window.__demoOs === 'macos';
+  // a monitor's speakers on macOS: listed, can be the default output, but with no volume the Mac can set
+  const macDisplay = { id: 'display-audio', name: 'Desk display', direction: 'output', default: false, volume: 100, muted: false, peak: 0, channels: 1, canControl: false };
+  const basicDeckAudio = () => !['windows', 'macos'].includes(window.__demoOs || 'windows') && !window.__demoPulse;
   // AudioEqualizer: a ten-band equalizer on the computer's PipeWire; elsewhere the agent only says it is unavailable
   const eq = { enabled: !!window.__demoEqOn, freqs: [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000], gains: new Array(10).fill(0) };
   const equalizerState = () => (window.__demoOs || 'windows') === 'linux'
@@ -657,8 +706,13 @@
     const portable = basicDeckAudio();
     const deckAudio = window.__demoPulse === 'down' ? { available: false, error: 'The sound server did not answer (pactl)', devices: [], sessions: [] }
       : portable ? { ...deck.audio, sessions: [], devices: [{ id: 'default', name: 'System output', direction: 'output',
-        default: true, volume: audio.volume, muted: audio.muted, peak: 0, channels: 1, canControl: true }] } : deck.audio;
-    return { ...deck, platform: window.__demoOs || deck.platform, audio: deckAudio, allowListening: !!controls.allowListening, allowPower: !!controls.allowPower,
+        default: true, volume: audio.volume, muted: audio.muted, peak: 0, channels: 1, canControl: true }] }
+      : macDeckAudio() ? { ...deck.audio, sessions: [], devices: [...deck.audio.devices.map(d => ({ ...d, peak: 0, channels: 1, channelVolumes: null })),
+        { ...macDisplay }] }
+      : deck.audio;
+    const platform = window.__demoOs || deck.platform;
+    const canRouteApplications = platform === 'windows' || (platform === 'linux' && !!window.__demoPulse && deckAudio.available);
+    return { ...deck, platform, audio: deckAudio, canRouteApplications, allowListening: !!controls.allowListening, allowPower: !!controls.allowPower,
       // ControlDeck.Describe / DescribeShortcut: ids, labels and kinds only
       actions: (controls.actions || []).filter((a) => a.enabled !== false).map((a) => ({ id: a.id, name: a.label, kind: a.kind, state: actionState[a.id] ?? (/^(app|project|shortcut|focus)$/.test(a.kind) ? (c.shortcuts.some((x) => x.id === a.target) ? 'Ready' : 'Shortcut is missing') : null),
         available: !/^(app|project|shortcut|focus)$/.test(a.kind) || c.shortcuts.some((x) => x.id === a.target) })),
@@ -748,6 +802,16 @@
   async function controlCommand(kind, q) {
     const id = q.get('id'), op = q.get('op'), value = q.has('value') ? +q.get('value') : null;
     const c = await config();
+    if (kind === 'route-application') {
+      const mixer = panelWidget(c, q.get('widget'), 'audio-mixer');
+      if (mixer?.options?.routeOutput !== true) return { ok: false, error: 'Application output selection is off' };
+      const state = await deckState(), output = q.get('output');
+      const app = state.audio.sessions.find((s) => s.id === id && s.pid > 0);
+      if (!state.canRouteApplications || !app || !state.audio.devices.some((d) => d.id === output && d.direction === 'output'))
+        return { ok: false, error: 'Choose an application and an active output device' };
+      app.deviceId = output;
+      return { ok: true };
+    }
     if (kind === 'device' || kind === 'session') {
       // the first output follows the computer's volume (/api/volume, the mute key): start from its current state, so a
       // mute-only command keeps the volume and a volume-only one keeps the mute
@@ -756,6 +820,8 @@
       // device), with no sessions and no per-channel volume
       const portable = basicDeckAudio();
       const item = portable ? (kind === 'device' && id === 'default' && op !== 'left' && op !== 'right' ? deck.audio.devices[0] : null)
+        // MacDeckAudio: devices only, and no channel volumes
+        : macDeckAudio() ? (kind === 'device' && op !== 'left' && op !== 'right' ? deck.audio.devices.find(x => x.id === id && x.canControl) : null)
         : (kind === 'device' ? deck.audio.devices : deck.audio.sessions).find(x => x.id === id);
       if (!item) return { ok: false, error: 'Device unavailable' };
       if (value != null) {
@@ -765,10 +831,11 @@
       if (q.has('muted')) { item.muted = q.get('muted') === 'true'; if (kind === 'device') deckReopen.delete(item.id); }
       if (item === deck.audio.devices[0]) Object.assign(audio, { volume: item.volume, muted: item.muted });
     } else if (kind === 'default') {
-      const item = deck.audio.devices.find(d => d.id === id); if (!item) return { ok: false, error: 'Device unavailable' };
+      const devices = macDeckAudio() ? [...deck.audio.devices, macDisplay] : deck.audio.devices;
+      const item = devices.find(d => d.id === id); if (!item) return { ok: false, error: 'Device unavailable' };
       const roles=op==='media'?[1]:op==='communications'?[2]:op==='console'?[0]:[0,1,2];
       for(const role of roles)deck.audio.defaults[item.direction+':'+role]=id;
-      if(roles.includes(1))deck.audio.devices.filter(d => d.direction === item.direction).forEach(d => d.default = d.id === id);
+      if(roles.includes(1))devices.filter(d => d.direction === item.direction).forEach(d => d.default = d.id === id);
     } else if (kind === 'media') {
       const item = deck.media.find(m => m.id === id); if (!item) return { ok: false, error: 'Player unavailable' };
       if (item === deck.media[0]) { if (['playpause', 'next', 'prev', 'seek'].includes(op)) mediaAction(op, value); }
@@ -1339,7 +1406,37 @@
         name: String(p.name || '').trim() || 'Printer', state: k.enabled === true ? 'connected' : 'off', errorKind: null,
         updated: k.enabled === true ? now() - 2000 : null, job: k.enabled === true ? jobs[i % 2] : null })) });
     }
-    // Bambu Lab printers: the agent's last report of each printer (made up; never an address, a serial number or a code)
+    // Settings › TrueNAS servers › Test: a server with a pinned certificate and a key that logs in
+    if (path === '/api/truenas/test' && method === 'POST') return json({ ok: true, errorKind: null, fingerprint: null, hostname: 'nas', version: '25.04.2.6' });
+    // TrueNAS servers: the agent's last read of each server (made up; never an address, a user, a key or a serial number).
+    // The live figures wander a little, as TrueNAS pushes them every few seconds
+    if (path === '/api/truenas') {
+      const k = (await config()).trueNas || { enabled: true, servers: [{ name: 'NAS' }] };
+      const on = k.enabled === true, t = now(), wave = (n) => Math.sin(t / 7000 + n);
+      const scan = (fn, state, end, percent) => ({ function: fn, state, end, percent, errors: 0 });
+      return json({ enabled: on, at: t, servers: (k.servers || []).slice(0, 4).map((s, i) => !on ? { name: String(s.name || '').trim() || 'TrueNAS', state: 'off', errorKind: null, updated: null, info: null, pools: null, boot: null, live: null } : {
+        name: String(s.name || '').trim() || 'TrueNAS', state: 'connected', errorKind: null, updated: t - 20000,
+        info: { hostname: i ? 'backup' : 'nas', version: '25.04.2.6', uptimeSec: 1714065 - i * 86400, uptimeAt: t - 20000, model: 'AMD Ryzen 7 5700G with Radeon Graphics', cores: 16, load: [0.57, 0.7, 0.7] },
+        pools: [
+          { name: 'tank', status: 'ONLINE', healthy: true, warning: false, used: 11140636442624, size: 22985773105152, layout: 'RAIDZ1', vdevs: 1, disks: 4, errors: 0, scan: scan('SCRUB', 'FINISHED', t - 12 * 86400000, null) },
+          { name: 'fast', status: 'ONLINE', healthy: true, warning: false, used: 331804299264, size: 999663501312, layout: 'MIRROR', vdevs: 1, disks: 2, errors: 0, scan: scan('SCRUB', 'FINISHED', t - 5 * 86400000, null) },
+        ],
+        boot: { name: 'boot-pool', status: 'ONLINE', healthy: true, warning: false, used: 24834400256, size: 238370684928, layout: 'DISK', vdevs: 1, disks: 1, errors: 0, scan: scan('SCRUB', 'FINISHED', t - 3 * 86400000, null) },
+        live: { cpu: Math.round((12 + 6 * wave(0)) * 10) / 10, cpuTemp: 58 + Math.round(2 * wave(1)), memTotal: 33518276608, memAvailable: 7038345216, arc: 5868065416,
+          rx: Math.round(110000 + 90000 * wave(2)), tx: Math.round(150000 + 120000 * wave(3)), at: t - 1000 },
+        alerts: [
+          { level: 'WARNING', klass: 'SSHLoginFailures', text: '3 SSH login failures in the last 24 hours', at: t - 2 * 3600000 },
+          { level: 'INFO', klass: 'HasUpdate', text: 'An update is available. Go to System › Update to download and apply it.', at: t - 26 * 3600000 },
+        ],
+        disks: [
+          { name: 'sda', type: 'HDD', model: 'WDC WD60EFPX', size: 6001175126016, pool: 'tank', temp: 36, min: 35, max: 37 },
+          { name: 'sdb', type: 'HDD', model: 'WDC WD60EFPX', size: 6001175126016, pool: 'tank', temp: 37, min: 36, max: 38 },
+          { name: 'sdc', type: 'HDD', model: 'WDC WD60EFPX', size: 6001175126016, pool: 'tank', temp: 47, min: 45, max: 48 },
+          { name: 'nvme0n1', type: 'SSD', model: 'Samsung SSD 980 1TB', size: 1000204886016, pool: 'fast', temp: 44, min: 43, max: 47 },
+          { name: 'sdd', type: 'SSD', model: 'CT240BX500SSD1', size: 240057409536, pool: 'boot-pool', temp: 31, min: 30, max: 31 },
+        ],
+      }) });
+    }    // Bambu Lab printers: the agent's last report of each printer (made up; never an address, a serial number or a code)
     if (path === '/api/bambu') {
       const job = (status, percent, remainingMin, layer, layers, file, temps) => ({ status, percent, remainingMin, remainingAt: now() - 30000, layer, layers, file,
         nozzle: temps[0], nozzleTarget: temps[1], bed: temps[2], bedTarget: temps[3], chamber: temps[4] ?? null, errorCode: null });
@@ -1541,9 +1638,9 @@
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="${p[1]}"/><stop offset="1" stop-color="${p[2]}"/></linearGradient></defs><rect width="1600" height="1000" fill="url(#g)"/><circle cx="1220" cy="260" r="120" fill="#fff8" /><path d="M0 820 L420 520 L760 760 L1100 480 L1600 860 V1000 H0Z" fill="#0006"/></svg>`;
       return new Response(svg, { status: 200, headers: { 'Content-Type': 'image/svg+xml' } });
     }
-    // spectrum bars: like the agent, frames only for a widget on an enabled page; a made-up beat with a bass kick here
+    // spectrum bars and Custom HTML with spectrum enabled: like the agent, frames only for a widget on an enabled page; a made-up beat with a bass kick here
     if (path === '/api/spectrum') {
-      const shown = shownWidgets(await config()).some((w) => w.type === 'spectrum');
+      const shown = shownWidgets(await config()).some((w) => w.type === 'spectrum' || (w.type === 'html' && w.options?.spectrum === true));
       const s = Date.now() / 1000, kick = Math.max(0, Math.cos(s * Math.PI * 2 * 2)) ** 6;
       const b = shown ? Array.from({ length: 48 }, (_, i) => Math.round(Math.max(0, Math.min(100,
         78 - i * 0.7 + (i < 8 ? kick * 22 : 0) + 14 * Math.sin(s * (2.1 + i * 0.37) + i) + 6 * Math.sin(s * 9.7 + i * 1.3))))) : null;
@@ -1562,6 +1659,14 @@
     // Dictation: the demo PC "types" the text if that widget allows it (Dictation.TypeAsync)
     // Camera: like CameraFeeds, a picture only for a camera widget on an enabled page with a camera chosen; the demo's
     // "camera" draws a moving sweep with the time instead of a stream
+    // the displays a Camera widget on this computer's desktop can switch between (DisplayLayout): the demo PC has two
+    if (path === '/api/camera/displays') {
+      const c = await config();
+      const w = panelWidget(c, q.get('widget'), 'camera');
+      const source = (c.cameras?.sources || []).find((s) => s.id === w?.options?.camera);
+      if (!w || !c.cameras?.desktop || source?.kind !== 'desktop') return json({}, 404);
+      return json({ displays: [{ w: 2560, h: 1440 }, { w: 1920, h: 1080 }] });
+    }
     if (path === '/api/camera') {
       const c = await config();
       const w = panelWidget(c, q.get('widget'), 'camera');
@@ -1600,18 +1705,32 @@
       if (recognized.length > 1000) return json({ error: 'the text is too long', errorCode: 'textTooLong' }, 413);
       return json({ ok: true, reply: 'Demo: Home Assistant would answer your command.' });
     }
+    // the screen's clipboard both ways (Dictation.CopyFromComputer / PasteAsync): a Camera widget that controls the screen only
+    if (path === '/api/dictate/clipboard') {
+      if (!demoScreenControl(await config(), q.get('widget')))
+        return json({ error: "only a Camera widget that controls this computer's screen shares the clipboard" }, 403);
+      if (method !== 'POST') return json({ text: 'Copied on the demo computer' });
+      let pasted = null;
+      try { pasted = typeof body === 'string' ? JSON.parse(body) : body; } catch (_) {}
+      if (!pasted?.text) return json({ error: 'nothing to paste' }, 400);
+      return pasted.text.length > 100000 ? json({ error: 'the text is too long' }, 413) : json({ ok: true });
+    }
     if (path === '/api/dictate' && method === 'POST') {
-      if (panelWidget(await config(), q.get('widget'), 'dictate')?.options?.control !== true)
+      // the dictation widget, or (as a keyboard) a Camera widget that controls this computer's screen
+      const c = await config();
+      const screen = demoScreenControl(c, q.get('widget'));
+      if (!screen && panelWidget(c, q.get('widget'), 'dictate')?.options?.control !== true)
         return json({ error: 'typing is off: turn on "Type the text on the computer" in the dictation widget\'s settings' }, 403);
       // a key of the widget's key row, like Dictation.Combo: only these names, each modifier once
       if (q.has('key')) {
-        const mods = (q.get('mods') || '').split(',').map((m) => m.trim()).filter(Boolean);
-        const known = ['enter', 'backspace', 'esc', 'tab', 'up', 'down', 'left', 'right'].includes(q.get('key'))
-          && mods.every((m) => ['ctrl', 'alt', 'shift'].includes(m)) && new Set(mods).size === mods.length;
+        const key = q.get('key'), mods = (q.get('mods') || '').split(',').map((m) => m.trim()).filter(Boolean);
+        const screenKey = screen && (['delete', 'insert', 'home', 'end', 'pageup', 'pagedown', 'space', 'win'].includes(key) || /^([a-z0-9]|f([1-9]|1[0-2]))$/.test(key));
+        const known = (['enter', 'backspace', 'esc', 'tab', 'up', 'down', 'left', 'right'].includes(key) || screenKey)
+          && mods.every((m) => ['ctrl', 'alt', 'shift'].includes(m) || (screen && m === 'win')) && new Set(mods).size === mods.length && !mods.includes(key);
         return known ? json({ ok: true }) : json({ error: 'not a key the dictation widget can press' }, 400);
       }
-      const text =String(q.get('text') || '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').trim();
-      return text ? json({ ok: true }) : json({ error: 'nothing to type' }, 400);
+      const text = String(q.get('text') || '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, screen ? '' : ' ');
+      return (screen ? text : text.trim()) ? json({ ok: true }) : json({ error: 'nothing to type' }, 400);
     }
     // App console: the demo PC always has Photoshop in front; like AppConsole, only enabled pages count
     if (path === '/api/console') {
@@ -1625,6 +1744,14 @@
       const [, , , profile, slot] = path.split('/');
       const ok = profile === DEMO_CONSOLE.id && (/^dial-(left|right|press)$/.test(slot) || (/^k(0|[1-9]\d*)$/.test(slot) && +slot.slice(1) < DEMO_CONSOLE.keys.length));
       return ok ? json({ ok: true }) : json({ error: 'nothing is set for this key' }, 404);
+    }
+    // Numpad (#909): like Numpad.Press, only the 17 fixed ids, for a widget on an enabled page with its control on
+    if (path.startsWith('/api/numpad/') && method === 'POST') {
+      const key = decodeURIComponent(path.split('/')[3] || '');
+      if (!/^(numlock|divide|multiply|subtract|add|enter|decimal|[0-9])$/.test(key)) return json({ error: 'no such keypad key' }, 404);
+      if (panelWidget(await config(), q.get('widget'), 'numpad')?.options?.control !== true)
+        return json({ error: 'sending keys is off: turn on "Send keypad keys to the computer" in the Numpad widget\'s settings' }, 403);
+      return json({ ok: true });
     }
     if (path.startsWith('/api/obs/') && method === 'POST') {
       if (!allows(await config(), isObs)) return json({ error: "controlling OBS is turned off in the widget's settings" }, 400);
@@ -1646,8 +1773,8 @@
       return json({ ok: true });
     }
     if (path === '/api/work') return json(work());
-    if (path === '/api/procs') return json(procs());
-    if (path === '/api/procs/detail') return json(procDetail(q.get('name')));
+    if (path === '/api/procs') return json(procs(q.get('group') === 'app'));
+    if (path === '/api/procs/detail') return json(procDetail(q.get('name'), q.get('group') === 'app'));
     if (path.startsWith('/api/widget/')) return json({ output: String(3 + Math.floor(Math.random() * 3)), at: now() - 8000, ok: true, running: false, durationMs: 412 });
     if (path === '/api/approvals' && method === 'GET') return json({ items: approvals.filter((a) => a.expiresAt > now()), now: Date.now() });
     if (path.startsWith('/api/approvals/') && method === 'POST') {
@@ -1768,7 +1895,7 @@
     if (path === '/api/pair/cancel' && method === 'POST') return json({});
     if (path === '/api/lan') return json({ configured: true, active: true, port: 8766, restartNeeded: false, hosts: ['192.168.1.20', '100.101.102.103'], fingerprint: 'demo' });
     if (path === '/api/update') return json({ status: { agentVersion: VERSION, appVersion: VERSION, latest: VERSION, releaseUrl: 'https://github.com/ersinkoc/phonebox/releases/latest', agentUpdate: false, appUpdate: false,
-      lastCheck: now() - 3600e3, state: 'idle', error: null }, auto: (await config()).updates?.auto !== false, installed: true });
+      lastCheck: now() - 3600e3, state: 'idle', error: null }, auto: (await config()).updates?.auto !== false, installed: true, managedBy: null });
     if (path === '/api/update/changelog') return json({ from: '0.10.6', latest: '0.10.8', releases: [
       { version: '0.10.8', date: '2026-06-02', url: 'https://github.com/ersinkoc/phonebox/releases/tag/v0.10.8',
         notes: '- Calendar widget: **‹ and ›** next to the month show the previous and next months.\n- Docker widget: Podman containers show again when `docker ps` finds none (report by [a user](https://github.com/ersinkoc/phonebox/issues)).' },

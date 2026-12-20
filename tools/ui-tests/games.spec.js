@@ -158,3 +158,76 @@ test('idle shows the last session, and hardware/covers options hide their sectio
   await expect(w.locator('.gm-sys')).toHaveCount(0);
   await expect(w.locator('.gm-cover')).toBeVisible();
 });
+
+test('the pictures stay through the repaint of every pc sample, and a new game gets its own', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  const dot = (fill) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="${fill}"/></svg>`);
+  const start = Date.now() - 1800000;
+  const idle = (n, icon, today) => ({
+    on: false, t: Date.now(), err: '', today, week: [], recent: [],
+    last: { n, exe: n, appid: null, store: '', start, end: start + 1800000, sec: 1800, avg: 59, low1: 40, img: '' }, lastIcon: icon,
+  });
+  await show(page);
+  await push(page, 'gamestats', {
+    week: { sec: 1800, since: null, games: [{ n: 'Stardew Valley', sec: 1800, avg: 59, last: start, img: '', icon: dot('green'), ss: [] }], others: { count: 0, sec: 0 } },
+    total: { sec: 0, since: null, games: [], others: { count: 0, sec: 0 } }, cur: null,
+  });
+  await push(page, 'game', idle('Stardew Valley', dot('green'), 3600));
+  const w = page.locator('[data-id="games-page"] .w-games');
+  await expect(w.locator('.gm-cover')).toHaveClass(/has-art/);
+  await expect(w.locator('.gm-cover .gm-art')).toHaveCSS('opacity', '1');
+
+  // a new picture fades in from nothing over the initials: look at every frame while the widget repaints
+  await w.evaluate((el) => {
+    window.__dim = 0; window.__frames = 0;
+    const look = () => {
+      const img = el.querySelector('.gm-cover .gm-art');
+      window.__frames++;
+      if (!img || !img.complete || getComputedStyle(img).opacity !== '1') window.__dim++;
+      window.__look = requestAnimationFrame(look);
+    };
+    look();
+    for (const img of el.querySelectorAll('.gm-art')) img.__kept = true;
+  });
+  for (const minutes of [61, 62, 63]) {
+    await push(page, 'game', idle('Stardew Valley', dot('green'), minutes * 60));
+    await expect(w.locator('.gm-today')).toContainText(`1 h 0${minutes - 60} min`);
+    await page.waitForTimeout(350);
+  }
+  const seen = await page.evaluate(() => { cancelAnimationFrame(window.__look); return { dim: window.__dim, frames: window.__frames }; });
+  expect(seen.frames).toBeGreaterThan(10);
+  expect(seen.dim).toBe(0);
+  // the play-time board's thumbnail is the same element too
+  expect(await w.locator('.gm-art').evaluateAll((all) => all.map((img) => img.__kept === true))).toEqual([true, true]);
+
+  // another game starts: its own picture, which stays while the FPS change every second, and after the game ends
+  const celeste = (fps) => playing({ t: Date.now(), fps, g: { id: 504230, n: 'Celeste', exe: 'Celeste', store: '', appid: null, img: '', icon: dot('red'), start: Date.now() - 5000, steamMin: null } });
+  await push(page, 'game', celeste(60));
+  await expect(w.locator('.gm-name')).toHaveText('Celeste');
+  await expect(w.locator('.gm-cover .gm-art')).toHaveAttribute('src', dot('red'));
+  await expect(w.locator('.gm-cover')).toHaveClass(/has-art/);
+  await w.locator('.gm-cover .gm-art').evaluate((img) => { img.__kept = 'celeste'; });
+  for (const fps of [61, 62, 63]) {
+    await push(page, 'game', celeste(fps));
+    await expect(w.locator('.gm-fps')).toHaveText(String(fps));
+    expect(await w.locator('.gm-cover .gm-art').evaluate((img) => img.__kept)).toBe('celeste');
+  }
+  await push(page, 'game', idle('Celeste', dot('red'), 3600));
+  await expect(w.locator('.gm-timer')).toHaveCount(0);
+  expect(await w.locator('.gm-cover .gm-art').evaluate((img) => img.__kept)).toBe('celeste');
+});
+
+test('a game that only draws in the background does not blow up the last session\'s cover', async ({ page }) => {
+  await page.setViewportSize({ width: 914, height: 411 });
+  await show(page);
+  const start = Date.now() - 1800000;
+  const recent = [{ n: 'Stardew Valley', start, sec: 1800, avg: 59, low1: 40, img: '', icon: '' }];
+  // the background hint is the longest line of the column, which is as wide as its content
+  await push(page, 'game', playing({ front: false, sec: null, recent }));
+  const w = page.locator('[data-id="games-page"] .w-games');
+  await expect(w.locator('.gm-warn')).toBeVisible();
+  await expect(w.locator('.gm-name')).toHaveText('Stardew Valley');
+  expect((await w.locator('.gm-cover').boundingBox()).width).toBeLessThan(200);
+  // so the lines below the cover still fit the widget
+  await expect(w.locator('.gm-today')).toBeInViewport({ ratio: 1 });
+});

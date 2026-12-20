@@ -1,8 +1,9 @@
 /* Safe graphics (SafeGraphics.kt): html.safe-gfx is set by the Android app when the phone's GPU driver has crashed the
    WebView (a null dereference in the vendor's libGLES, called from glCopyTexSubImage2D, in the WebView's in-process GPU
-   thread, which takes the whole app down), or when the owner picks Graphics: Safe in the page overview. The app also
-   draws the WebView in software then. Nothing here may need the GPU to copy a framebuffer into a texture, so every
-   filter, backdrop filter, blend mode and will-change layer hint goes, and so do the fades of large layers.
+   thread, which takes the whole app down), or when the owner picks Graphics: Safe in the page overview. The WebView keeps
+   drawing on the GPU, and only goes to software if the app still crashes with this on. Nothing here may need the GPU to
+   copy a framebuffer into a texture, so every filter, backdrop filter, blend mode and will-change layer hint goes, and so
+   do the fades of large layers.
    Loaded last, and !important so that theme and appearance rules (and inline styles) cannot bring an effect back.
    Unchanged elsewhere: opacity, transform and colour. The page fade keeps its opacity transition (no blur). */
 html.safe-gfx,

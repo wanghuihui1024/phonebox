@@ -73,7 +73,10 @@ internal static class WorkBuddyElicitation
         // row's UntitledName is the workspace name kept for the day sharing is off.
         // Both go on the card so the title can be dropped the moment the switch is.
         var sessionId = Str(input, "session_id") ?? "";
-        var row = sessions.Snapshot().FirstOrDefault(s => s.Id == "workbuddy:" + sessionId);
+        // the input carries no edition mark, so the row is looked up across both
+        // editions' prefixes (CN first): a Global chat's question reaches the phone
+        // the same way a CN chat's does
+        var row = WorkBuddyEdition.FindSession(sessions.Snapshot(), sessionId, "workbuddy:");
         var project = row?.Name ?? "";
         var untitled = row?.UntitledName ?? project;
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();

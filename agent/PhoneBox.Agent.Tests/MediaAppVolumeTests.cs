@@ -16,6 +16,7 @@ public class MediaAppVolumeTests
         S("chrome2", "Google Chrome", "chrome", 101),
         S("spotify", "Spotify", "Spotify", 200),
         S("ff", "Firefox", "firefox", 300),
+        S("zen", "Zen", "zen", 350),
         S("discord", "Discord", "Discord", 400),
     ];
 
@@ -24,6 +25,7 @@ public class MediaAppVolumeTests
     [InlineData("Spotify.exe", "Spotify", new[] { "spotify" })]
     [InlineData("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "Spotify", new[] { "spotify" })]
     [InlineData("308046B0AF4A39CB", "Firefox", new[] { "ff" })]
+    [InlineData("F0DC299D809B9700", "Zen", new[] { "zen" })] // #2017
     [InlineData("MSEdge", "Edge", new string[0])]
     public void FindsThePlayersOwnSessions(string sourceId, string app, string[] expected) =>
         Assert.Equal(expected, ControlDeck.MediaSessions(sourceId, app, Mixer).Select(s => s.Id).ToArray());

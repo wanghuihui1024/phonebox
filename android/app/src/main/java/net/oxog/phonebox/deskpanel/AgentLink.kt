@@ -504,7 +504,8 @@ class AgentLink(private val context: Context, private val onConnectedRouteChange
 
     val trackpadSocket = TrackpadSocket(this)
 
-    private class TrackpadEvent(val type: String, var dx: Float, var dy: Float, var delta: Float)
+    /** [computer]: the one it was meant for; another one selected meanwhile never gets it. */
+    internal class TrackpadEvent(val type: String, var dx: Float, var dy: Float, var delta: Float, val computer: String? = null)
     private var inFlight = false
     private val pendingEvents = java.util.ArrayDeque<TrackpadEvent>()
     private val httpTrackpadLock = Any()
@@ -515,51 +516,49 @@ class AgentLink(private val context: Context, private val onConnectedRouteChange
         }
     }
 
+    /** The panel stopped controlling: what still waits must not act on a screen nobody looks at any more. */
+    fun dropTrackpad() = synchronized(httpTrackpadLock) {
+        val kept = releasesOnly(pendingEvents.toList())
+        pendingEvents.clear()
+        pendingEvents.addAll(kept)
+    }
+
     private fun coalesceHttpTrackpad(type: String, dx: Float, dy: Float, delta: Float) {
+        val computer = activePc()?.id
+        val event = TrackpadEvent(type, dx, dy, delta, computer)
         synchronized(httpTrackpadLock) {
             if (inFlight) {
-                val last = pendingEvents.peekLast()
+                val last = pendingEvents.peekLast()?.takeIf { it.computer == computer }
                 if (last != null && last.type == type && (type == "move" || type == "scroll")) {
                     last.dx += dx
                     last.dy += dy
                     last.delta += delta
+                } else if (last != null && last.type == type && type == "moveto") {
+                    // a point, not a distance: only the newest one matters
+                    last.dx = dx
+                    last.dy = dy
+                    last.delta = delta
                 } else {
-                    pendingEvents.addLast(TrackpadEvent(type, dx, dy, delta))
+                    pendingEvents.addLast(event)
                 }
                 return
             }
             inFlight = true
         }
-        dispatchHttpTrackpad(type, dx, dy, delta)
+        dispatchHttpTrackpad(event)
     }
 
-    private fun dispatchHttpTrackpad(type: String, dx: Float, dy: Float, delta: Float) {
+    private fun dispatchHttpTrackpad(event: TrackpadEvent) {
         background.execute {
             try {
-                val json = """{"type":"$type","dx":$dx,"dy":$dy,"delta":$delta}""".toByteArray(Charsets.UTF_8)
-                val reply = request("POST", "/api/trackpad", body = json, contentType = "application/json")
-                try { reply.body.close() } catch (_: Exception) {}
+                if (event.computer == activePc()?.id) {
+                    val json = with(event) { """{"type":"$type","dx":$dx,"dy":$dy,"delta":$delta}""" }.toByteArray(Charsets.UTF_8)
+                    val reply = request("POST", "/api/trackpad", body = json, contentType = "application/json")
+                    try { reply.body.close() } catch (_: Exception) {}
+                }
             } finally {
-                var nextType = ""
-                var nextDx = 0f
-                var nextDy = 0f
-                var nextDelta = 0f
-                var hasNext = false
-                synchronized(httpTrackpadLock) {
-                    val next = pendingEvents.pollFirst()
-                    if (next != null) {
-                        nextType = next.type
-                        nextDx = next.dx
-                        nextDy = next.dy
-                        nextDelta = next.delta
-                        hasNext = true
-                    } else {
-                        inFlight = false
-                    }
-                }
-                if (hasNext) {
-                    dispatchHttpTrackpad(nextType, nextDx, nextDy, nextDelta)
-                }
+                val next = synchronized(httpTrackpadLock) { pendingEvents.pollFirst().also { if (it == null) inFlight = false } }
+                if (next != null) dispatchHttpTrackpad(next)
             }
         }
     }
@@ -1113,6 +1112,17 @@ class AgentLink(private val context: Context, private val onConnectedRouteChange
          * endpoint (the Control Deck's audio devices can take several seconds, #720) was cut off at 4 s while the
          * panel was still willing to wait 15, and the widget said the computer was unreachable.
          */
+        /** Of the events still waiting, only the release of a button whose press was already sent. */
+        internal fun releasesOnly(events: List<TrackpadEvent>): List<TrackpadEvent> {
+            var pressWaits = false
+            return events.filter {
+                if (it.type == "mousedown") pressWaits = true
+                val keep = it.type == "mouseup" && !pressWaits
+                if (it.type == "mouseup") pressWaits = false
+                keep
+            }
+        }
+
         /** USB's share of a request's read timeout: room is left for the Wi-Fi attempt after a stalled tunnel. */
         fun usbReadTimeout(readTimeoutMs: Int): Int =
             (readTimeoutMs - REQUEST_READ_TIMEOUT).coerceAtLeast(REQUEST_READ_TIMEOUT)

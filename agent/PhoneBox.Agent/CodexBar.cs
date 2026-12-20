@@ -477,10 +477,13 @@ internal static class CodexBar
     }
 
     // Cached limits are usable only while the provider's latest result is healthy and recent.
+    internal static bool IsFreshReading(QuotaProvider? provider, long now) =>
+        provider is { Error: null, Limits.Count: > 0, UpdatedAt: { } updated } && now - updated <= FreshExternalMs;
+
     /// <summary>Chooses between local direct quota readings and CodexBar output for a provider.</summary>
     internal static QuotaProvider? Select(QuotaProvider? local, QuotaProvider? external, long now)
     {
-        if (external is { Error: null, Limits.Count: > 0, UpdatedAt: { } updated } && now - updated <= FreshExternalMs)
+        if (external is not null && IsFreshReading(external, now))
             return external with { Codex = local?.Codex };
         if (local is { Error: null, Limits.Count: > 0 }) return local;
         // Cursor has no local reader: keep the last good CodexBar reading across transient session failures.

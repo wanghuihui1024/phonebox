@@ -28,15 +28,63 @@ public sealed record CalendarSnapshot(IReadOnlyList<CalendarEvent> Events, long 
 public sealed class CalendarMonitor(ConfigStore config, ILogger<CalendarMonitor> log, IMacCalendars? mac = null) : BackgroundService
 {
     private const int DaysAhead = 14;
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
+    /// <summary>A year of a busy shared calendar is a few MB of ICS: more room than a news feed gets.</summary>
+    internal const int MaxBytes = 8 * 1024 * 1024;
+    private const string Accept = "text/calendar, */*;q=0.1";
     private volatile CalendarSnapshot _snap = new([], 0, []);
     private string _sourcesKey = "";
 
+    /// <summary>Test seam: the HTTP handler behind the fetches (the real ones refuse loopback, and private addresses except for local hosts).</summary>
+    internal HttpMessageHandler? Handler { get; init; }
+
+    // fetched as the feeds are (FeedHttp): no redirect into this computer or, from a public host, into the network,
+    // and a size cap; two clients, so a pooled connection to a local host never carries a request that must stay public
+    private HttpClient? _public, _local;
+    private HttpClient Client(bool local) => local
+        ? _local ??= new HttpClient(Handler ?? FeedHttp.CreateHandler(allowPrivate: true), disposeHandler: Handler is null) { Timeout = Timeout.InfiniteTimeSpan }
+        : _public ??= new HttpClient(Handler ?? FeedHttp.CreateHandler(allowPrivate: false), disposeHandler: Handler is null) { Timeout = Timeout.InfiniteTimeSpan };
+
     public CalendarSnapshot Snapshot() => _snap;
+
+    public override void Dispose()
+    {
+        _public?.Dispose();
+        _local?.Dispose();
+        base.Dispose();
+    }
+
+    /// <summary>
+    /// The address to fetch for a configured calendar: webcal:// and webcals:// (what calendar apps publish) become
+    /// https://; anything else but http(s), or an address with a user name or password in it, is null.
+    /// </summary>
+    internal static string? FetchAddress(string? configured)
+    {
+        if (string.IsNullOrWhiteSpace(configured)) return null;
+        var url = configured.Trim();
+        if (url.StartsWith("webcal://", StringComparison.OrdinalIgnoreCase)) url = "https://" + url[9..];
+        else if (url.StartsWith("webcals://", StringComparison.OrdinalIgnoreCase)) url = "https://" + url[10..];
+        else if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return null;
+        return FeedHttp.ParseTarget(url)?.AbsoluteUri;
+    }
+
+    /// <summary>The ICS text of one calendar address, through the guarded fetch.</summary>
+    internal async Task<string> FetchAsync(string configured, CancellationToken ct)
+    {
+        var url = FetchAddress(configured) ?? throw new HttpRequestException("the address must start with https://, http:// or webcal://, without a user name or password");
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        try
+        {
+            var r = await FeedHttp.GetAsync(Client, url, null, null, timeout.Token, MaxBytes, Accept);
+            // ICS is UTF-8 (RFC 5545); a byte order mark is skipped
+            using var reader = new StreamReader(new MemoryStream(r.Body ?? []), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            return await reader.ReadToEndAsync(ct);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new HttpRequestException("no answer in 20 s"); }
+    }
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        Http.DefaultRequestHeaders.UserAgent.ParseAdd("PhoneBox");
         var next = DateTime.MinValue;
         var wakes = Wake.Count;
         while (!ct.IsCancellationRequested)
@@ -95,9 +143,7 @@ public sealed class CalendarMonitor(ConfigStore config, ILogger<CalendarMonitor>
             }
             try
             {
-                var url = src.Url.Trim();
-                if (url.StartsWith("webcal://", StringComparison.OrdinalIgnoreCase)) url = "https://" + url[9..];
-                var text = await Http.GetStringAsync(url, ct);
+                var text = await FetchAsync(src.Url, ct);
                 var source = CalendarEvent.SourceOf(src.Url);
                 var fresh = Ics.Parse(text, from, to).Select(e => e with { Calendar = name, Color = src.Color ?? "#60a5fa", Source = source }).ToList();
                 _lastGood[src.Url] = fresh;

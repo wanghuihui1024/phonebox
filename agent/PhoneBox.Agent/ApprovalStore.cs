@@ -237,3 +237,17 @@ public sealed class ApprovalStore(PushStore events, ILogger<ApprovalStore> log, 
 
     public static string NewId() => Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(6)).ToLowerInvariant();
 }
+
+/// <summary>The decision endpoint of the approval cards, mapped by Program.cs and, behind the real gate, by the tests.</summary>
+internal static class ApprovalApi
+{
+    /// <summary>
+    /// <c>POST /api/approvals/{id}</c>: Allow, Deny or an answer, from the phone (or a paired browser panel) only. The local
+    /// port is refused: any program on this computer can reach it, and the prompt it would answer is the one that asks
+    /// whether such a program may run a command.
+    /// </summary>
+    public static void Map(IEndpointRouteBuilder app, RequestGate gate) =>
+        app.MapPost("/api/approvals/{id}", (string id, string decision, string? value, HttpContext ctx, ApprovalStore a) =>
+            !gate.OnPhonePort(ctx) ? Results.StatusCode(StatusCodes.Status403Forbidden)
+            : a.Decide(id, decision, value) ? Results.Ok() : Results.NotFound());
+}

@@ -10,6 +10,12 @@ public sealed class ControlDeckCommandTests
         public List<DeckSession> Sessions=[];
         public Dictionary<string,string> Defaults=new(){{"output:1","speaker"}};
         public DeckAudio Audio()=>new(true,null,[new("speaker","Speaker","output",true,40,false,0,2),new("headset","Headset","output",false,60,false,0,2),new("mic","Mic","input",true,70,true,0,1)],Sessions.ToArray(),Defaults);
+        public bool CanRouteApplications => true;
+        public int? RouteApplication(string application, string deviceId, CancellationToken ct)
+        {
+            Writes.Add($"route:{application}:{deviceId}");
+            return 1;
+        }
         public bool Device(string id,int? volume,bool? muted,int? channel=null){Writes.Add("device:"+id);return true;}
         public bool Session(string id,int? volume,bool? muted){Writes.Add("session:"+id);Sessions=Sessions.Select(s=>s.Id==id?s with{Volume=volume??s.Volume,Muted=muted??s.Muted}:s).ToList();return true;}
         public bool DefaultDevice(string id,int? role=null){Writes.Add("default:"+id+":"+role);return true;}
@@ -35,14 +41,61 @@ public sealed class ControlDeckCommandTests
         public readonly Native Native=new();
         public readonly ControlDeck Deck;
         public long Now=1000;
-        public Fixture(string controls="{}")
+        public Fixture(string controls="{}", string configFields = "")
         {
             Directory.CreateDirectory(_directory);var path=Path.Combine(_directory,"config.json");
-            File.WriteAllText(path,"{\"controls\":"+controls+"}");
+            File.WriteAllText(path,"{\"controls\":"+controls+configFields+"}");
             Deck=new(new ConfigStore(path),Native,NullLogger<ControlDeck>.Instance,()=>Now);
         }
         public Task<DeckResult> Act(string kind,string id,int? value=null,string? op=null)=>Deck.Act(kind,id,op,value,null,null,default);
         public void Dispose(){Deck.Dispose();Directory.Delete(_directory,true);}
+    }
+
+    [Fact]
+    public async Task MixerRoutesOnlyFromAnOptedInWidgetOnTheRequestingPhonesEnabledPages()
+    {
+        using var f = new Fixture(configFields: """
+            ,"phones":[{"id":"phone-a","pages":["audio"]},{"id":"phone-b","pages":["other"]}],
+            "pages":[
+              {"id":"audio","enabled":true,"widgets":[
+                {"id":"mixer","type":"audio-mixer","options":{"routeOutput":true}},
+                {"id":"default","type":"audio-mixer"}]},
+              {"id":"other","enabled":true,"widgets":[]},
+              {"id":"disabled","enabled":false,"widgets":[
+                {"id":"mixer","type":"audio-mixer","options":{"routeOutput":true}}]}]
+            """);
+        f.Native.Sessions = [new("stream", "Browser", 42, "speaker", 40, false, 0, "browser-bin")];
+        Task<DeckResult> Route(string phone, string? widget) =>
+            f.Deck.Act("route-application", "application:browser", null, null, null, null, default,
+                "headset", widget, phone);
+
+        Assert.False((await Route("phone-b", "audio/mixer")).Ok);
+        Assert.False((await Route("phone-a", "audio/default")).Ok);
+        Assert.False((await Route("phone-a", "disabled/mixer")).Ok);
+        Assert.False((await Route("phone-a", null)).Ok);
+        Assert.Empty(f.Native.Writes);
+        Assert.True((await Route("phone-a", "audio/mixer")).Ok);
+        Assert.Equal(["route:browser-bin:headset"], f.Native.Writes);
+    }
+
+    [Fact]
+    public async Task MixerRejectsStaleSessionsInvalidOutputsAndOverlongTargets()
+    {
+        using var f = new Fixture(configFields: """
+            ,"pages":[{"id":"audio","enabled":true,"widgets":[
+              {"id":"mixer","type":"audio-mixer","options":{"routeOutput":true}}]}]
+            """);
+        f.Native.Sessions = [new("stream", "Browser", 42, "speaker", 40, false, 0, "browser-bin")];
+        Task<DeckResult> Route(string app, string? output) =>
+            f.Deck.Act("route-application", app, null, null, null, null, default, output, "audio/mixer");
+
+        Assert.False((await Route("application:ended", "headset")).Ok);
+        Assert.False((await Route("application:browser", "mic")).Ok);
+        Assert.False((await Route("application:browser", "unplugged")).Ok);
+        Assert.False((await Route("application:browser", null)).Ok);
+        f.Native.Sessions[0] = f.Native.Sessions[0] with { ProcessName = new string('x', 257) };
+        Assert.False((await Route("application:browser", "headset")).Ok);
+        Assert.Empty(f.Native.Writes);
     }
 
     private static AgentConfig Pages(string widgets, bool enabled = true) => System.Text.Json.JsonSerializer.Deserialize<AgentConfig>(
@@ -95,6 +148,14 @@ public sealed class ControlDeckCommandTests
         Assert.False((await f.Act("profile","profile")).Ok);Assert.Empty(f.Native.Writes);
     }
     [Fact]
+    public async Task AProfileLevelSavedForTheSystemOutputSetsTheDefaultOutput()
+    {
+        // captured while only the system output was listed (macOS before its Core Audio devices): "default" is the default output now
+        using var f=new Fixture("""{"profiles":[{"id":"profile","levels":[{"kind":"device","id":"default","volume":20,"muted":false}]}]}""");
+        Assert.True((await f.Act("profile","profile")).Ok);
+        Assert.Equal(["device:speaker"],f.Native.Writes);
+    }
+    [Fact]
     public async Task ExplicitProfileOutputOverridesCapturedRoleSelection()
     {
         using var f=new Fixture("""{"profiles":[{"id":"profile","output":"headset","defaults":{"output:1":"speaker"},"levels":[]}]}""");
@@ -143,6 +204,7 @@ public sealed class ControlDeckCommandTests
         var chrome=Assert.Single(sessions.EnumerateArray(),s=>s.GetProperty("Id").GetString()=="application:chrome");
         Assert.Equal(.8,chrome.GetProperty("Peak").GetDouble(),.001);
         Assert.Equal(100,chrome.GetProperty("Volume").GetInt32());
+        Assert.Equal(["speaker", "headset"], chrome.GetProperty("OutputDeviceIds").EnumerateArray().Select(d => d.GetString()));
     }
     [Fact]
     public async Task SnapshotHidesInactiveSessionsButGroupedWritesStillReachThem()

@@ -93,7 +93,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .tone-row .btn:disabled { opacity: .55; }
 .ha-row { padding: 8px 0; border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); }
 .ha-row input[type=text] { min-width: 0; }
-.klipper-printer input[type=password], .octoprint-printer input[type=password], #jellyfinKey { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; outline: none; }
+.klipper-printer input[type=password], .octoprint-printer input[type=password], .truenas-server input[type=password], #jellyfinKey { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; outline: none; }
 #mqttSubs input[aria-invalid="true"] { border-color: var(--danger); }
 
 /* switch */
@@ -713,6 +713,58 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
   .grid2 { grid-template-columns: 1fr; }
   .deck { --cols: 3 !important; }
 }
+
+/* Settings › System › Translations: the interface texts of one language, their placeholders and tags marked */
+#translationsSettings { --tr-tag: #7c3aed; }
+:root[data-theme="dark"] #translationsSettings { --tr-tag: #b69cff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #translationsSettings { --tr-tag: #b69cff; } }
+#translationsSettings .tr-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+#translationsSettings .tr-bar .field { margin-bottom: 0; }
+#translationsSettings .tr-meter { height: 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; display: flex; margin: 6px 0 12px; }
+#translationsSettings .tr-meter i { display: block; height: 100%; background: var(--accent); }
+#translationsSettings .tr-meter-text { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tr-legend { margin: 12px 0 0; font-size: 12px; }
+.tr-list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 10px; }
+.tr-head, .tr-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 6px 16px; padding: 12px 14px; }
+.tr-head { background: var(--panel-2); border-bottom: 1px solid var(--line); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding-block: 8px; }
+.tr-row { border-bottom: 1px solid var(--line); }
+.tr-row:last-child { border-bottom: 0; }
+.tr-plural { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 50%, transparent); }
+.tr-plural.one { border-bottom-style: dashed; }
+.tr-key { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.tr-pl { margin-inline-start: 8px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 11px; color: var(--accent); font-weight: 650; }
+.tr-en { margin-top: 4px; overflow-wrap: anywhere; }
+.tr-where { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.tr-where > span { padding: 0 7px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); }
+.tr-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; font-size: 12px; color: var(--muted); }
+.tr-badge { font-size: 11.5px; font-weight: 650; padding: 1px 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); }
+.tr-badge.en { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+.tr-badge.ov { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.tr-badge.rv { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); background: color-mix(in srgb, var(--warn) 10%, var(--panel)); }
+.tr-unsaved { color: var(--warn); font-weight: 600; }
+.tr-row.edited { background: color-mix(in srgb, var(--warn) 6%, var(--panel)); }
+.tr-row textarea { display: block; width: 100%; min-height: 38px; resize: vertical; overflow: hidden; font: inherit; line-height: 1.4; }
+.tr-row textarea[aria-invalid="true"] { border-color: var(--danger); }
+.tr-err { color: var(--danger); font-size: 12px; font-weight: 600; margin-top: 4px; }
+.tr-ship { font-size: 12px; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+.tr-was { margin-top: 8px; font-size: 12px; color: var(--muted); padding: 6px 9px; border: 1px dashed color-mix(in srgb, var(--warn) 60%, var(--line)); border-radius: 8px; overflow-wrap: anywhere; }
+.tr-was b { color: var(--warn); display: block; }
+.tr-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.tr-acts:empty { display: none; }
+.tr-text { padding: 7px 10px; border-radius: 8px; background: var(--panel-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr-src mark { font-family: ui-monospace, Consolas, monospace; font-size: 12px; padding: 0 5px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--accent); }
+.tr-src mark.tag { background: color-mix(in srgb, var(--tr-tag) 14%, var(--panel)); color: var(--tr-tag); }
+.tr-src mark.hit, .tr-key mark.hit { font: inherit; padding: 0; border-radius: 3px; color: inherit; background: color-mix(in srgb, var(--warn) 32%, transparent); }
+.tr-incon { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 7%, var(--panel)); font-size: 12.5px; }
+.tr-incon q { font-weight: 600; }
+.tr-more { display: flex; justify-content: center; padding: 10px; border-top: 1px solid var(--line); }
+@media (max-width: 760px) { .tr-head { display: none; } .tr-row { grid-template-columns: minmax(0, 1fr); } }
+/* a USB phone that waits for Trust (UsbTrust): on every section until it is trusted, ignored or unplugged */
+.usb-banner:not([hidden]) { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 14px; padding: 10px 14px;
+  border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+.usb-banner span { flex: 1 1 260px; overflow-wrap: anywhere; }
+.usb-untrusted-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.usb-untrusted-row b { flex: 1 1 220px; overflow-wrap: anywhere; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -752,6 +804,8 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
   </nav>
 
   <main>
+    <div class="usb-banner" id="usbTrustBanner" role="alert" hidden><span id="usbTrustBannerText"></span>
+      <button type="button" class="btn sm primary" id="usbTrustReview" data-i18n="s.conn.untrustedReview">Review</button></div>
     <p id="crumb" hidden></p>
     <section id="pages" class="on">
       <h2 data-i18n="s.nav.pages">Pages</h2>
@@ -1112,6 +1166,14 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <button class="btn sm" id="octoprintAdd" data-i18n="s.klipper.add">＋ Add a printer</button>
       </div>
 
+      <div class="card" data-status="trueNas.enabled" data-area="connections" id="truenasCard">
+        <h3 data-i18n="s.truenas.title">TrueNAS servers</h3>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="trueNas.enabled" aria-labelledby="truenasEnabledLabel"><span></span></label> <span id="truenasEnabledLabel" data-i18n="s.truenas.enable">Read TrueNAS servers (for the TrueNAS widget)</span></div>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.truenas.hint">The agent only reads the server's state, pools and live figures over your local network, only while a widget shows it; it changes nothing on the server and never reads the disks themselves. Enter the IP address, the HTTPS port of the web interface (443 unless you changed it), the user and an API key of a read-only user, then press Test to pin the server's certificate. The key never reaches the phone. See docs/TRUENAS.md.</p>
+        <div id="truenasServers"></div>
+        <button class="btn sm" id="truenasAdd" data-i18n="s.truenas.add">＋ Add a server</button>
+      </div>
+
       <div class="card" data-status="websites.enabled" data-area="connections" id="websitesCard">
         <h3 data-i18n="s.websites.title">Website status</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="websites.enabled" aria-labelledby="websitesEnabledLabel"><span></span></label> <span id="websitesEnabledLabel" data-i18n="s.websites.enable">Check websites (for the Website status widget and the "a website is down" rule)</span></div>
@@ -1164,6 +1226,8 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <div class="row" style="margin-bottom:8px"><button class="btn sm" id="phoneMicSetup" data-setup="/api/phone-mic/setup" data-i18n="s.phoneMic.setup">Set up</button><span class="hint" id="phoneMicSetupState" aria-live="polite"></span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.phoneMic.hint">The phone's mic plays into a virtual cable such as VB-CABLE; apps pick the cable's other end (CABLE Output) as their microphone. Set up checks for the cable, downloads scrcpy-server 5.0.1 from GitHub if it is missing, and turns the mic on. The phone must be on USB. More options: Advanced › JSON (phoneMic).</p>
         <div class="row" style="margin:4px 0 8px"><label class="switch"><input type="checkbox" data-bind="phoneMic.startMuted" aria-labelledby="phoneMicMutedLabel"><span></span></label> <span id="phoneMicMutedLabel" data-i18n="s.phoneMic.startMuted">Start muted</span></div>
+        <div class="row" style="margin:4px 0 4px"><label class="switch"><input type="checkbox" data-bind="phoneMic.bluetooth" aria-labelledby="phoneMicBluetoothLabel"><span></span></label> <span id="phoneMicBluetoothLabel" data-i18n="s.phoneMic.bluetooth">Use the Bluetooth headset's microphone</span></div>
+        <p class="hint" style="margin:0 0 8px" data-i18n="s.phoneMic.bluetoothHint">While the mic is on and not muted, the phone keeps a call link to the connected Bluetooth headset and records from its microphone. Meanwhile everything the headset plays, computer audio included, has call quality; mute the mic to get music quality back.</p>
         <div class="row"><button class="btn sm" id="phoneMicMute" data-i18n="s.phoneMic.toggle">Mute / unmute</button><span class="hint" id="phoneMicState"></span></div>
         <p class="hint" style="margin:6px 0 0" data-i18n="s.phoneMic.muteNote">Mute only silences the mic on this computer; while the phone mic is on, the phone keeps recording. Turn it off to stop recording.</p>
       </div>
@@ -1183,6 +1247,8 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
             <select id="nightTorch" data-bind="night.torch"><option value="off" data-i18n="s.night.torch.off">Off</option><option value="flash" data-i18n="s.night.torch.flash">Phone flash (white screen if it has none)</option><option value="screen" data-i18n="s.night.torch.screen">White screen</option></select></div>
           <div class="field"><label for="nightTorchMin" data-i18n="s.night.torchMin">Turn it off after (minutes)</label>
             <select id="nightTorchMin" data-bind="night.torchMin" data-type="int"><option value="1">1</option><option value="5">5</option><option value="15">15</option></select></div>
+          <div class="field"><label for="nightTextColor" data-i18n="s.night.textColor">Night screen text</label>
+            <select id="nightTextColor" data-bind="night.textColor"><option value="warm" data-i18n="s.night.textColor.warm">Warm and dim (for a bedroom)</option><option value="white" data-i18n="s.night.textColor.white">White</option><option value="accent" data-i18n="s.night.textColor.accent">Accent colour</option></select></div>
         </div>
       </div>
 
@@ -1205,6 +1271,10 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <div class="field" style="max-width:420px">
           <label for="widgetFill"><span data-i18n="s.display.widgetFill">Widget background fill</span> <output id="widgetFillValue" for="widgetFill">100%</output></label>
           <input id="widgetFill" type="range" min="0" max="100" value="100" data-bind="display.widgetFill" data-type="int">
+        </div>
+        <div class="field" style="max-width:420px">
+          <label for="approvalTextSize"><span data-i18n="s.display.approvalTextSize">Approval card text size</span> <output id="approvalTextSizeValue" for="approvalTextSize">100%</output></label>
+          <input id="approvalTextSize" type="range" min="100" max="200" step="10" value="100" data-bind="display.approvalTextSize" data-type="int">
         </div>
         <div class="field" style="max-width:640px"><label data-i18n="s.display.wallpaper">Wallpaper</label>
           <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
@@ -1242,6 +1312,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <div class="field" style="max-width:420px"><label data-i18n="s.display.timeFormat">Time format</label>
           <select data-bind="display.hour12" data-type="hour12"><option value="false" data-i18n="s.display.h24">24-hour (14:05)</option><option value="true" data-i18n="s.display.h12">12-hour (2:05 PM)</option><option value="auto" data-i18n="s.display.orientation.auto">Follow the phone</option></select></div>
         <label class="check"><input type="checkbox" data-bind="display.showSeconds"> <span data-i18n="s.display.showSeconds">Show seconds on the clock</span></label>
+        <label class="check"><input type="checkbox" data-bind="display.newYearShow"> <span data-i18n="s.display.newYearShow">Fireworks for one minute at midnight on 1 January</span></label>
         <label class="check"><input type="checkbox" data-bind="display.vibrate"> <span data-i18n="s.display.vibrate">Vibrate when a session finishes or needs input</span></label>
         <div class="field" style="max-width:420px">
           <label for="finishVibrationPattern" data-i18n="s.display.finishVibrationPattern">Completion vibration pattern</label>
@@ -1285,6 +1356,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <button type="button" class="btn sm" id="notifyToneUpload" aria-describedby="notifySoundLbl" onclick="$('notifyToneFile').click()" data-i18n="s.display.tone.upload">Upload</button>
           <button type="button" class="btn sm" id="notifyToneClear" hidden aria-describedby="notifySoundLbl" onclick="clearTone('notify')" data-i18n="s.display.tone.clear">Clear</button>
           <input type="file" id="notifyToneFile" hidden accept=".mp3,.wav,.ogg,audio/mpeg,audio/wav,audio/ogg" onchange="uploadTone('notify', this)"></div>
+        <label class="check"><input type="checkbox" data-bind="display.tapSound"> <span data-i18n="s.display.tapSound">Click when you tap a button or a widget</span></label>
         <div class="field" style="max-width:420px"><label data-i18n="s.display.finishSoundVolume">Sound volume (% of the phone's media volume)</label><input type="number" min="10" max="100" data-bind="display.finishSoundVolume" data-type="int"></div>
         <label class="check"><input type="checkbox" data-bind="display.volumeKeys"> <span data-i18n="s.display.volumeKeys">The phone's volume keys switch pages</span></label>
         <label class="check"><input type="checkbox" data-bind="display.autoBrightness"> <span data-i18n="s.display.autoBrightness">Brightness follows the room (light sensor)</span></label>
@@ -1384,14 +1456,22 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <label class="check"><input type="checkbox" data-bind="charge.reminderAutoDismiss"> <span data-i18n="s.battery.reminderAutoDismiss">Dismiss reminders after three seconds</span></label>
       </div>
 
-      <div class="card" data-status="batteries.corsair,batteries.sonix,batteries.logitech" data-area="device" id="deviceBatteriesCard">
+      <div class="card" data-status="batteries.corsair,batteries.sonix,batteries.vgn,batteries.logitech,batteries.linuxReceivers" data-area="device" id="deviceBatteriesCard">
         <h3 data-i18n="s.devBatteries.title">Device batteries</h3>
-        <p class="hint" style="margin:0 0 12px" data-i18n="s.devBatteries.corsairHint">Show Corsair wireless headsets, mice and keyboards on the Device batteries widget (off by default). PhoneBox then asks their USB receiver, or the device on its cable, for the battery level and charging state. Nothing is changed on the device, and iCUE keeps working.</p>
-        <div class="row" style="margin-bottom:12px"><label class="switch"><input type="checkbox" data-bind="batteries.corsair" aria-labelledby="corsairBatteriesLabel"><span></span></label> <span id="corsairBatteriesLabel" data-i18n="s.devBatteries.corsair">Read Corsair device batteries</span></div>
-        <p class="hint" style="margin:0 0 12px" data-i18n="s.devBatteries.sonixHint">Show AULA and AJAZZ wireless keyboards on the Device batteries widget (off by default). PhoneBox then asks their 2.4 GHz dongle for the battery level. Nothing is changed on the keyboard, and it answers only while it is switched to 2.4 GHz mode.</p>
-        <div class="row"><label class="switch"><input type="checkbox" data-bind="batteries.sonix" aria-labelledby="sonixBatteriesLabel"><span></span></label> <span id="sonixBatteriesLabel" data-i18n="s.devBatteries.sonix">Read AULA and AJAZZ keyboard batteries</span></div>
-        <p class="hint" style="margin:0 0 12px" data-i18n="s.devBatteries.logitechHint">Show Logitech wireless mice, keyboards and headsets on the Device batteries widget (off by default). PhoneBox then asks their USB receiver, or the device on its cable, for the battery level and charging state. Nothing is changed on the device, and G HUB keeps working.</p>
-        <div class="row"><label class="switch"><input type="checkbox" data-bind="batteries.logitech" aria-labelledby="logitechBatteriesLabel"><span></span></label> <span id="logitechBatteriesLabel" data-i18n="s.devBatteries.logitech">Read Logitech device batteries</span></div>
+        <div id="windowsBatteries">
+          <p class="hint" style="margin:0 0 12px" data-i18n="s.devBatteries.corsairHint">Show Corsair wireless headsets, mice and keyboards on the Device batteries widget (off by default). PhoneBox then asks their USB receiver, or the device on its cable, for the battery level and charging state. Nothing is changed on the device, and iCUE keeps working.</p>
+          <div class="row" style="margin-bottom:12px"><label class="switch"><input type="checkbox" data-bind="batteries.corsair" aria-labelledby="corsairBatteriesLabel"><span></span></label> <span id="corsairBatteriesLabel" data-i18n="s.devBatteries.corsair">Read Corsair device batteries</span></div>
+          <p class="hint" style="margin:0 0 12px" data-i18n="s.devBatteries.sonixHint">Show AULA and AJAZZ wireless keyboards on the Device batteries widget (off by default). PhoneBox then asks their 2.4 GHz dongle for the battery level. Nothing is changed on the keyboard, and it answers only while it is switched to 2.4 GHz mode.</p>
+          <div class="row"><label class="switch"><input type="checkbox" data-bind="batteries.sonix" aria-labelledby="sonixBatteriesLabel"><span></span></label> <span id="sonixBatteriesLabel" data-i18n="s.devBatteries.sonix">Read AULA and AJAZZ keyboard batteries</span></div>
+          <p class="hint" style="margin:0 0 12px" data-i18n="s.devBatteries.vgnHint">Show VGN wireless mice on the Device batteries widget (off by default). PhoneBox then asks their 2.4 GHz dongle for the battery level. Nothing is changed on the mouse, and it answers only while it is switched on.</p>
+          <div class="row"><label class="switch"><input type="checkbox" data-bind="batteries.vgn" aria-labelledby="vgnBatteriesLabel"><span></span></label> <span id="vgnBatteriesLabel" data-i18n="s.devBatteries.vgn">Read VGN device batteries</span></div>
+          <p class="hint" style="margin:0 0 12px" data-i18n="s.devBatteries.logitechHint">Show Logitech wireless mice, keyboards and headsets on the Device batteries widget (off by default). PhoneBox then asks their USB receiver, or the device on its cable, for the battery level and charging state. Nothing is changed on the device, and G HUB keeps working.</p>
+          <div class="row"><label class="switch"><input type="checkbox" data-bind="batteries.logitech" aria-labelledby="logitechBatteriesLabel"><span></span></label> <span id="logitechBatteriesLabel" data-i18n="s.devBatteries.logitech">Read Logitech device batteries</span></div>
+        </div>
+        <div id="linuxBatteries" hidden>
+          <p class="hint" style="margin:0 0 12px" data-i18n="s.devBatteries.linuxReceiversHint">Off by default. Sends status requests to the 2.4 GHz receivers for VXE R1, AULA F75 and GameSir Cyclone 2 (XInput). Requires read and write access to hidraw.</p>
+          <div class="row"><label class="switch"><input type="checkbox" data-bind="batteries.linuxReceivers" aria-labelledby="linuxBatteriesLabel"><span></span></label> <span id="linuxBatteriesLabel" data-i18n="s.devBatteries.linuxReceivers">Read battery levels from Linux USB receivers</span></div>
+        </div>
       </div>
 
       <div class="card" data-status="cursor.sessions" data-area="ai">
@@ -1466,6 +1546,14 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="kiro.sessions" aria-labelledby="kiroSessionsLabel"><span></span></label> <span id="kiroSessionsLabel" data-i18n="s.kiro.sessions">Show Kiro sessions</span></div>
         <label class="check"><input type="checkbox" data-bind="kiro.shareSessionTitles"> <span data-i18n="s.kiro.shareSessionTitles">Show Kiro session titles on the phone (Kiro writes a title for each chat)</span></label>
         <label class="check"><input type="checkbox" data-bind="kiro.shareConversation"> <span data-i18n="s.kiro.shareConversation">Show the conversation on the phone (your recent prompts, Kiro's replies and the names of its last steps, read from the session's messages.jsonl when you open a session)</span></label>
+      </div>
+
+      <div class="card" data-status="copilot.sessions,copilot.watchWsl" data-area="ai">
+        <h3 data-i18n="s.copilot.title">GitHub Copilot sessions</h3>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.copilot.hint">Show GitHub Copilot app and CLI sessions on the AI sessions widget (off by default). PhoneBox reads session metadata only, never prompts or replies. On Windows, watching WSL reads running distributions only. Copilot quotas are configured with the other AI quota providers.</p>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="copilot.sessions" aria-labelledby="copilotSessionsLabel"><span></span></label> <span id="copilotSessionsLabel" data-i18n="s.copilot.sessions">Show GitHub Copilot sessions on this computer</span></div>
+        <label class="check" id="copilotWatchWslOption" hidden><input type="checkbox" data-bind="copilot.watchWsl"> <span data-i18n="s.copilot.watchWsl">Watch GitHub Copilot sessions in running WSL distributions (Windows only; works without the host switch; a stopped distribution is never started)</span></label>
+        <label class="check"><input type="checkbox" data-bind="copilot.shareSessionTitles"> <span data-i18n="s.copilot.shareSessionTitles">Show GitHub Copilot session titles on the phone (off by default)</span></label>
       </div>
 
       <div class="card" data-area="device" id="bridgeCard" style="display:none">
@@ -1608,8 +1696,11 @@ codex</pre>
             <label class="check"><input type="checkbox" id="cb_commandcode"> Command Code</label>
             <label class="check"><input type="checkbox" id="cb_cline"> Cline</label>
             <label class="check"><input type="checkbox" id="cb_kiro"> Kiro</label>
+            <label class="check"><input type="checkbox" id="cb_copilot"> Copilot</label>
+            <label class="check"><input type="checkbox" id="cb_kilo"> Kilo</label>
           </div>
           <span class="hint" data-i18n="s.quotas.sharedHint">Clock, AI quotas and CodexBar widgets follow this list unless a widget has its own Providers list. The Quota ring picker offers only these (plus Cursor), and a ring keeps the provider it already shows.</span>
+          <span class="hint" data-i18n="s.quotas.copilotHint">Copilot is off by default. Sign in with gh auth login. PhoneBox sends that token only to api.github.com, at most every 5 minutes and only when Copilot is checked here and an enabled page shows its quotas.</span>
           <span class="hint" data-i18n="s.quotas.grokHint">Grok uses the Grok CLI sign-in on this computer (grok login). PhoneBox reads that token without refreshing it, and asks Grok only while an enabled page shows Grok quotas.</span>
           <span class="hint" data-i18n="s.quotas.vibeHint">Mistral Vibe uses the Vibe CLI sign-in on this computer (vibe --setup or MISTRAL_API_KEY). PhoneBox reads that key without refreshing it, and asks api.mistral.ai only while an enabled page shows Vibe quotas.</span>
           <span class="hint" data-i18n="s.quotas.clineHint">Cline (off by default) uses the sign-in of the Cline CLI on this computer (cline auth). PhoneBox reads that token without refreshing it, and asks api.cline.bot only while an enabled page shows Cline quotas.</span>
@@ -1634,6 +1725,7 @@ codex</pre>
         <div class="field" style="margin-top:10px">
           <label data-i18n="s.quotas.accountsTitle">Other accounts</label>
           <span class="hint" data-i18n="s.quotas.accountsHint">Z.ai, Ollama and MiniMax can have more than one account. Each one gets a card of its own on the AI quotas widget, next to the card of the provider's own key. The keys are write-only: this page never shows them again, and PhoneBox asks a provider only while an enabled page shows its quotas.</span>
+          <span class="hint" data-i18n="s.quotas.accountsMoreHint">OpenCode Go and Kimi for Coding are added with their API keys; Cline with its data folder (the one holding settings/providers.json) or its providers.json; Command Code with its app-state.json or the folder that holds it.</span>
           <div id="quotaAccountList"></div>
           <button class="btn sm" id="quotaAccountAdd" data-i18n="s.quotas.addAccount">＋ Add an account</button>
           <span class="hint" style="margin-top:10px" data-i18n="s.quotas.codexHomes">Other Codex profiles for the quota and sessions: a label and the folder used as CODEX_HOME. Only the label reaches the phone. The label is part of the card id: renaming it changes the id, so pick the profile again in widgets set to it.</span>
@@ -1655,12 +1747,18 @@ codex</pre>
 
       <div class="card" data-area="system">
         <h3 data-i18n="s.conn.title">Phone connection</h3>
+        <div id="usbUntrusted" role="group" aria-labelledby="usbUntrustedHint" hidden style="margin:0 0 12px">
+          <p class="hint" id="usbUntrustedHint" style="margin:0 0 6px;color:var(--warn)" data-i18n="s.conn.untrustedHint">PhoneBox leaves a phone plugged in over USB alone until you trust it here, so a phone someone else plugs in gets nothing. Trust only your own phone.</p>
+          <div id="usbUntrustedList"></div>
+        </div>
         <div class="grid2">
           <div class="field"><label data-i18n="s.conn.phoneToUse">Phone to use</label><select id="serial"></select><span class="hint" data-i18n="s.conn.phoneToUseHint">If several Android devices are connected, choose which one runs the panel.</span>
             <p id="phoneMissing" role="status" hidden style="margin:8px 0 0;font-size:13px;color:var(--warn)"></p>
             <div class="row" id="appMissing" hidden style="margin-top:8px"><button class="btn primary sm" id="installApp" data-i18n="s.conn.installApp">Install the phone app</button><span class="hint" id="appMissingText"></span></div></div>
           <div class="field"><label data-i18n="s.conn.adbPath">Path to adb.exe (empty = auto-detect)</label><input type="text" data-bind="adbPath" placeholder="auto-detected"><span class="hint" id="adbFound"></span></div>
         </div>
+        <div class="row" style="margin:4px 0"><label class="switch"><input type="checkbox" data-bind="usb.reconnect" aria-labelledby="usbReconnectLabel"><span></span></label> <span id="usbReconnectLabel" data-i18n="s.conn.usbReconnect">Reconnect the phone when the computer starts</span></div>
+        <p class="hint" style="margin:0 0 8px" data-i18n="s.conn.usbReconnectHint">For a phone that stays plugged in. A computer that is still starting can look like a wall charger to the phone, which then only charges until the cable is plugged in again. A small script on the phone (Android 9 or later) makes it look again, for about 5 minutes. The agent starts it whenever the phone connects over USB; it ends when the phone restarts or you turn this off. Tried on one phone so far (Pixel 6).</p>
         <div class="opt-section" data-i18n="s.conn.wifiAdb">Wi-Fi ADB</div>
         <p class="hint" style="margin:0 0 10px" data-i18n="s.conn.wifiAdbHint">Android 11 or later, on the same network as this computer: open Developer options › Wireless debugging and tap “Pair device with pairing code”. Enter the IP address, port and code it shows, then connect with the IP address and port on the Wireless debugging screen itself (another port). A connected phone is an ADB device like one on USB: choose it under “Phone to use”, and Updates installs the app over Wi-Fi.</p>
         <div class="grid2" id="wifiAdb">
@@ -1750,6 +1848,12 @@ codex</pre>
         <div id="pluginList" aria-busy="true"><p class="hint" data-i18n="s.plugins.loading">Loading the plugins…</p></div>
         <p class="hint" style="margin:10px 0 0" data-i18n="s.plugins.trust">A plugin you don't trust could send what it reads, its settings, and what you type into it, to someone else. Install plugins only from people you trust.</p>
       </div>
+      <!-- a read-only report of the interface texts in each language, drawn by renderTranslations -->
+      <div class="card" data-area="system" id="translationsSettings" data-keywords="translation translations language locale i18n wording untranslated inconsistent correct correction override">
+        <h3 data-i18n="s.tr.title">Translations</h3>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.tr.lead">Find the interface texts that a language has not translated yet, that read the same as in English, or whose English text is translated in more than one way, and correct them. Your corrections are saved with the other settings and show on this page and in the panel preview; the phones keep the shipped text for now.</p>
+        <div id="trApp"></div>
+      </div>
       <div class="card" data-area="system">
         <h3 data-i18n="s.localPort.title">Local port</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.localPort.lead">The address of this page and of the local API: 127.0.0.1 at this port, 8765 by default. Change it only if another program needs 8765. A new port applies after a restart: this page then opens at the new address and the installed AI agent hooks follow it. The GitHub Copilot CLI bridge does not: set its PHONEBOX_URL to the new address yourself. Spotify's redirect address contains the port: change it in your Spotify app too. Phones are not affected. A WSL distro that is not running keeps its hooks on the old port: start it, then restart the agent.</p>
@@ -1762,7 +1866,7 @@ codex</pre>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="updates.auto"><span></span></label> <span data-i18n="s.updates.auto">Install new releases automatically</span></div>
         <p class="hint" style="margin:0 0 12px"><span data-i18n="s.upd.checksBefore">Checks</span> <span id="updRepo"></span> <span data-i18n="s.upd.checksAfter">on GitHub every 6 hours. The phone app is installed over USB without a prompt on the phone; the agent replaces its own files and restarts.</span></p>
         <dl id="updInfo"></dl>
-        <div class="row" style="margin-top:12px"><button class="btn" id="updCheck" data-i18n="s.updates.check">Check now</button><button class="btn" id="updChangelog" data-i18n="s.updates.changelog">See changelog</button><button class="btn primary" id="updApply" hidden data-i18n="s.updates.apply">Update now</button><span class="hint" id="updState"></span></div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="updCheck" data-i18n="s.updates.check">Check now</button><button class="btn" id="updChangelog" data-i18n="s.updates.changelog">See changelog</button><button class="btn primary" id="updApply" hidden data-i18n="s.updates.apply">Update now</button><span class="hint" id="updManaged" hidden></span><span class="hint" id="updState"></span></div>
       </div>
     </section>
 
@@ -1830,9 +1934,11 @@ codex</pre>
 <script src="../panel/locale-workbuddy.js"></script>
 <script src="../panel/locale-zz-night.js"></script>
 <script src="../panel/locale-zz-finish-vibration.js"></script>
+<script src="../panel/locale-zz-tap-sound.js"></script>
 <script src="../panel/locale-zz-network-scale.js"></script>
 <script src="../panel/locale-zz-metric-details.js"></script>
 <script src="../panel/locale-zz-disk-metric.js"></script>
+<script src="../panel/locale-zz-pc-battery.js"></script>
 <script src="../panel/locale-zz-pixel-shift.js"></script>
 <script src="../panel/locale-zz-album-tint.js"></script>
 <script src="../panel/locale-zz-artwork-fit.js"></script>
@@ -1843,17 +1949,21 @@ codex</pre>
 <script src="../panel/locale-zz-prayer.js"></script>
 <script src="../panel/locale-zz-bambu.js"></script>
 <script src="../panel/locale-zz-torch.js"></script>
+<script src="../panel/locale-zz-night-text.js"></script>
 <script src="../panel/locale-zz-rule-conditions.js"></script>
 <script src="../panel/locale-zz-rule-sentence.js"></script>
 <script src="../panel/locale-zz-colorscheme.js"></script>
 <script src="../panel/locale-zz-mac-calendars.js"></script>
 <script src="../panel/locale-zz-windowslock.js"></script>
+<script src="../panel/locale-zz-translations.js"></script>
 <script src="../panel/locale-zz-klipper.js"></script>
 <script src="../panel/locale-zz-octoprint.js"></script>
+<script src="../panel/locale-zz-truenas.js"></script>
 <script src="../panel/locale-zz-upright-only.js"></script>
 <script src="../panel/locale-zz-websites.js"></script>
 <script src="../panel/locale-zz-hide-empty.js"></script>
 <script src="../panel/locale-zz-agenda.js"></script>
+<script src="../panel/locale-zz-numpad.js"></script>
 <script src="../panel/locale-zz-trello.js"></script>
 <script src="../panel/locale-zz-gitea.js"></script>
 <script src="../panel/locale-zz-mail.js"></script>
@@ -1867,6 +1977,7 @@ codex</pre>
 <script src="../panel/locale-zz-spectrum-source.js"></script>
 <script src="../panel/locale-zz-clipboard.js"></script>
 <script src="../panel/locale-zz-ghnotes.js"></script>
+<script src="../panel/locale-zz-ghcounters.js"></script>
 <script src="../panel/locale-zz-phoneapps.js"></script>
 <script src="../panel/locale-zz-computernotifications.js"></script>
 <script src="../panel/locale-zz-wifiadb.js"></script>
@@ -1879,7 +1990,9 @@ codex</pre>
 <script src="../panel/locale-zz-second-brain.js"></script>
 <script src="../panel/locale-zz-weather.js"></script>
 <script src="../panel/locale-zz-audio-devices.js"></script>
+<script src="../panel/locale-zz-app-output.js"></script>
 <script src="../panel/locale-zz-skip-buttons.js"></script>
+<script src="../panel/locale-zz-local-file-art.js"></script>
 <script src="../panel/locale-zz-discord-bar.js"></script>
 <script src="../panel/locale-zz-pet.js"></script>
 <script src="../panel/locale-zz-spotify.js"></script>
@@ -1896,11 +2009,14 @@ codex</pre>
 <script src="../panel/locale-zz-media-source.js"></script>
 <script src="../panel/locale-zz-pc-look.js"></script>
 <script src="../panel/locale-zz-camera-enlarge.js"></script>
+<script src="../panel/locale-zz-camera-control.js"></script>
 <script src="../panel/locale-zz-phonequeue.js"></script>
 <script src="../panel/locale-zz-browser-panel.js"></script>
 <script src="../panel/locale-zz-plugins.js"></script>
 <script src="../panel/locale-zz-opencodego.js"></script>
+<script src="../panel/locale-zz-copilot.js"></script>
 <script src="../panel/locale-zz-kimi.js"></script>
+<script src="../panel/locale-zz-cpu-clock.js"></script>
 <script src="../panel/locale-zz-safe-graphics.js"></script>
 <script src="../panel/locale-zz-subpage.js"></script>
 <script src="../panel/locale-zz-quota-list.js"></script>
@@ -1910,6 +2026,8 @@ codex</pre>
 <script src="../panel/locale-zz-setup-guide.js"></script>
 <script src="../panel/locale-zz-editor-layout.js"></script>
 <script src="../panel/locale-zz-sonix.js"></script>
+<script src="../panel/locale-zz-vgn.js"></script>
+<script src="../panel/locale-zz-linux-receivers.js"></script>
 <script src="../panel/locale-zz-ring-pages.js"></script>
 <script src="../panel/locale-zz-page-animations.js"></script>
 <script src="../panel/locale-zz-page-swipe.js"></script>
@@ -1918,10 +2036,22 @@ codex</pre>
 <script src="../panel/locale-zz-games.js"></script>
 <script src="../panel/locale-zz-output-icons.js"></script>
 <script src="../panel/locale-zz-quota-accounts.js"></script>
+<script src="../panel/locale-zz-more-accounts.js"></script>
 <script src="../panel/locale-zz-logitech.js"></script>
 <script src="../panel/locale-zz-claude-remote.js"></script>
 <script src="../panel/locale-zz-codex-profiles.js"></script>
 <script src="../panel/locale-zz-screens-key.js"></script>
+<script src="../panel/locale-zz-lyric-styles.js"></script>
+<script src="../panel/locale-zz-packaged.js"></script>
+<script src="../panel/locale-zz-page-edges-cutout.js"></script>
+<script src="../panel/locale-zz-quota-ring.js"></script>
+<script src="../panel/locale-zz-html-spectrum.js"></script>
+<script src="../panel/locale-zz-approval-scale.js"></script>
+<script src="../panel/locale-zz-usb-reconnect.js"></script>
+<script src="../panel/locale-zz-usb-trust.js"></script>
+<script src="../panel/locale-zz-processes-group.js"></script>
+<script src="../panel/locale-zz-bluetooth-mic.js"></script>
+<script src="../panel/locale-zz-new-year.js"></script>
 <script src="../panel/i18n.js"></script>
 <script src="../panel/appearance.js"></script>
 <script src="../panel/tones.js"></script>
@@ -2154,6 +2284,9 @@ const PRESETS_MACOS = [
   ['builtin:wake', 'Built-in: wake a computer (Wake-on-LAN; args: MAC)'],
 ];
 const presets = () => (osName === 'linux' ? PRESETS_LINUX : osName === 'macos' ? PRESETS_MACOS : PRESETS);
+// keys that read their on / off state from the computer (Shortcuts.HasOwnState)
+const OWN_STATE_CMDS = ['builtin:mute', 'builtin:screens', 'builtin:phone-mic'];
+const ownState = (cmd) => OWN_STATE_CMDS.includes((cmd || '').trim());
 const PRESETS = [
   ['', 'Pick a preset…'],
   ['wt.exe', 'Windows Terminal'],
@@ -2361,7 +2494,7 @@ const FOLLOWS_SHARED = new Set(['clock', 'quotas', 'codexbar']);
 // The providers ticked when nothing is saved yet. Ollama and OpenCode are known but not among them: Ollama needs an API key,
 // and OpenCode needs an active session, so they are off until someone ticks them (Config.cs keeps the same default).
 const DEFAULT_PROVIDERS = ['claude', 'codex', 'antigravity', 'grok', 'vibe'];
-const ALL_PROVIDERS = [...DEFAULT_PROVIDERS, 'ollama', 'opencode', 'opencodego', 'zai', 'minimax', 'kimi', 'commandcode', 'cline', 'kiro'];
+const ALL_PROVIDERS = [...DEFAULT_PROVIDERS, 'ollama', 'opencode', 'opencodego', 'zai', 'minimax', 'kimi', 'commandcode', 'cline', 'kiro', 'copilot', 'kilo'];
 const sharedProviders = () => Array.isArray(cfg.codexBar?.providers) ? cfg.codexBar.providers : DEFAULT_PROVIDERS;
 const followsShared = (w) => FOLLOWS_SHARED.has(w.type) && !Array.isArray(w.options?.providers);
 function optVal(w, o) {
@@ -2458,7 +2591,13 @@ function widgetSummary(w) {
     case 'shortcuts': return (o.ids?.length ? tcv('{n} keys', { n: o.ids.length }) : tc('all keys')) + ' · ' + tcv('{n} columns', { n: o.columns || 4 });
     case 'worldclock': return (o.zones || d.options[0]?.default || []).map((z) => z.split('=')[0]).join(' · ');
     case 'quotas': case 'codexbar': return (Array.isArray(o.providers) ? o.providers : sharedProviders()).join(' + ');
-    case 'quotaring': return `${choice('provider')} · ${choice('limit').split(' (')[0]}`;
+    case 'quotaring': {
+      // only the limits the chosen layout shows; the others stay saved for switching back (as in pc.js)
+      const layout = ['dual', 'bars', 'auto'].includes(o.layout) ? o.layout : 'single';
+      const limits = [choice('limit'), ...(layout !== 'single' && o.limit2 ? [choice('limit2')] : []),
+        ...(layout !== 'single' && layout !== 'dual' && o.limit3 ? [choice('limit3')] : [])].map((s) => s.split(' (')[0]);
+      return `${choice('provider')} · ${limits.join(' + ')}`;
+    }
     case 'analog': return o.label || o.zone || '';
     case 'topprocs': case 'breathe': return choice(w.type === 'topprocs' ? 'sort' : 'pattern');
     case 'gpu': return choice('adapter');
@@ -5704,6 +5843,91 @@ async function renderOctoPrintState() {
   } catch (_) {}
 }
 setInterval(renderOctoPrintState, 3000);
+// TrueNAS servers: one row per server. The API key is write-only ("apiKeySet" instead), as for the OctoPrint printers.
+// The certificate is pinned as for the Bambu Lab printers: Test with no pin only reads the certificate and fills in its
+// fingerprint (nothing else is sent); the key goes on the next Test, to that certificate only; another certificate is
+// refused before the key is sent, and only a press on "Pin the new certificate" replaces the pin
+const TRUENAS_MAX = 4;
+const truenasError = (kind) => t('w.truenas.err.' + (['dns', 'refused', 'timeout'].includes(kind) ? 'network'
+  : ['notLocal', 'auth', 'expired', 'role', 'pinChanged', 'tls', 'notTrueNas', 'version', 'config'].includes(kind) ? kind : 'other'));
+const truenasTested = new WeakMap(); // server → when its test answered, so the live state does not overwrite the answer at once
+const truenasEdited = new WeakSet(); // servers edited since the settings were loaded: the live state is the saved server's, not theirs
+function renderTrueNas() {
+  const rows = cfg.trueNas.servers ??= [];
+  $('truenasServers').replaceChildren(...rows.map((p, i) => {
+    let testRun = 0;
+    const edited = () => { truenasEdited.add(p); testRun++; state.textContent = ''; repin.hidden = true; };
+    const text = (key, label, flex, max) => h('input', { type: 'text', class: key === 'name' ? '' : 'technical-input', value: p[key] ?? '', placeholder: label, 'aria-label': label, maxlength: max, spellcheck: 'false', autocomplete: 'off', style: { flex, minWidth: '0' }, oninput: (e) => { p[key] = e.target.value; edited(); changed(); } });
+    const port = h('input', { type: 'number', min: 1, max: 65535, value: p.port ?? 443, placeholder: '443', 'aria-label': t('s.klipper.port'), title: t('s.klipper.port'), style: { flex: '0 0 84px', minWidth: '0' },
+      oninput: (e) => { p.port = Number(e.target.value) || 443; edited(); changed(); } });
+    // the saved key is never sent back: left out, the agent keeps it; "" (Remove the saved key) removes it
+    const saved = !!p.apiKeySet && p.apiKey !== '';
+    if (p.apiKeySet && p.apiKey === '') markRemoving(p);
+    const key = h('input', { type: 'password', autocomplete: 'new-password', spellcheck: 'false', maxlength: 256, value: typeof p.apiKey === 'string' ? p.apiKey : '',
+      placeholder: saved ? '••••••••' : t('s.truenas.key'), 'aria-label': t('s.truenas.key'), style: { flex: '1 1 140px', minWidth: '0' },
+      oninput: (e) => { if (e.target.value) p.apiKey = e.target.value; else if (p.apiKeySet && p.removing) p.apiKey = ''; else delete p.apiKey; edited(); changed(); } });
+    const removeKey = saved ? h('button', { class: 'btn sm', onclick: () => { markRemoving(p); p.apiKey = ''; truenasEdited.add(p); renderTrueNas(); changed(); } }, t('s.klipper.removeKey')) : null;
+    const state = h('span', { class: 'hint truenas-state', role: 'status' });
+    const repin = h('button', { class: 'btn sm', hidden: true }, t('s.bambu.repin'));
+    const fp = h('code', { class: 'hint', style: { overflowWrap: 'anywhere' } }, p.fingerprint || t('s.bambu.noPin'));
+    // a new pin is an edit: the live state is the saved pin's until the next save (the test's message stays)
+    const pin = (fingerprint) => { p.fingerprint = fingerprint; fp.textContent = fingerprint; truenasEdited.add(p); changed(); };
+    const runTest = async () => {
+      truenasTested.set(p, Date.now());
+      const run = ++testRun;
+      repin.hidden = true;
+      state.textContent = t('panel.connecting');
+      let text;
+      try {
+        const { apiKeySet, ...sent } = p; // a typed key goes along; otherwise the agent uses the stored one, with the stored pin only
+        // another row with the same name: Save keeps neither row's key, so the test does not take one either (it asks for the key)
+        const same = (x) => String(x.name ?? '').trim().toLowerCase() === String(p.name ?? '').trim().toLowerCase();
+        if (sent.apiKey == null && rows.some((x) => x !== p && same(x))) sent.apiKey = '';
+        const r = await (await fetch('/api/truenas/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sent) })).json();
+        // the row changed or was rebuilt while the test ran: its answer is not this server's, or has no row to show in
+        if (run !== testRun || !row.isConnected) return;
+        if (r.errorKind === 'unpinned' && r.fingerprint) { pin(r.fingerprint); text = t('s.truenas.pinRead'); }
+        else if (r.ok) text = t('s.truenas.testOk', { host: r.hostname || '?', version: r.version || '?' });
+        else if (r.errorKind === 'pinChanged' && r.fingerprint) {
+          text = t('s.truenas.pinChanged');
+          repin.hidden = false;
+          repin.onclick = () => { pin(r.fingerprint); repin.hidden = true; state.textContent = t('s.bambu.repinned'); };
+        } else text = truenasError(r.errorKind);
+      } catch (_) { text = truenasError('other'); }
+      if (run === testRun && row.isConnected) state.textContent = text;
+    };
+    const row = h('div', { class: 'ha-row truenas-server' },
+      h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } }, text('name', t('s.klipper.name'), '1 1 110px', 40), text('host', t('s.klipper.host'), '1 1 130px', 253), port,
+        text('username', t('s.truenas.user'), '1 1 100px', 32), key,
+        h('button', { class: 'btn sm', title: t('s.ha.remove'), 'aria-label': t('s.ha.remove'), onclick: () => { rows.splice(i, 1); renderTrueNas(); changed(); } }, '✕')),
+      h('div', { class: 'row', style: { gap: '8px', marginTop: '6px', flexWrap: 'wrap', alignItems: 'center' } }, h('button', { class: 'btn sm', onclick: runTest }, t('s.test')), repin, removeKey, state),
+      h('div', { style: { marginTop: '4px', fontSize: '12px' } }, h('span', { class: 'hint' }, t('s.bambu.pin') + ' '), fp));
+    row.truenasServer = p;
+    return row;
+  }));
+  $('truenasAdd').disabled = rows.length >= TRUENAS_MAX;
+}
+$('truenasAdd').onclick = () => {
+  const rows = cfg.trueNas.servers ??= [];
+  if (rows.length >= TRUENAS_MAX) return;
+  rows.push({ name: '', host: '', port: 443, username: '' });
+  renderTrueNas();
+  $('truenasServers').querySelector('.truenas-server:last-child input')?.focus();
+  changed();
+};
+// each server's live state, while the section is on; matched by name, which the agent keeps unique
+async function renderTrueNasState() {
+  if (document.hidden || !cfg?.trueNas?.enabled) return;
+  try {
+    const r = await (await fetch('/api/truenas', { cache: 'no-store' })).json();
+    for (const row of $('truenasServers').children) {
+      const p = row.truenasServer, s = (r.servers || []).find((x) => x.name === String(p?.name || '').trim());
+      if (!p || !s || truenasEdited.has(p) || Date.now() - (truenasTested.get(p) || 0) < 15000) continue;
+      row.querySelector('.truenas-state').textContent = s.state === 'connected' ? t('s.cd.connected') : s.state === 'connecting' ? t('panel.connecting') : s.state === 'error' ? truenasError(s.errorKind) : '';
+    }
+  } catch (_) {}
+}
+setInterval(renderTrueNasState, 3000);
 // Website status: one row per site. Test checks the address typed in the row once; a certificate it refused can be pinned
 // with one press (there is no switch to skip the check)
 const WEBSITES_MAX = 8;
@@ -6281,17 +6505,36 @@ function openFeedImportModal() {
   $('modal').hidden = false;
 }
 
+// the agent keeps at most this many (Config.cs): past it, Add is off, so a moved feed can't push a saved one out
+const FEEDS_MAX = 30;
 function renderFeeds() {
   cfg.feeds ??= [];
+  $('feedAdd').disabled = cfg.feeds.length >= FEEDS_MAX;
   $('feedList').replaceChildren(...cfg.feeds.map((f, i) => h('div', { class: 'cal-row feed-row' },
     h('input', { type: 'text', value: f.category || '', maxlength: '40', placeholder: t('s.feeds.categoryPlaceholder'), title: t('s.feeds.categoryTitle'), oninput: (e) => { f.category = e.target.value; changed(); } }),
     h('input', { type: 'text', value: f.name || '', maxlength: '60', placeholder: t('s.feeds.namePlaceholder'), title: t('s.feeds.nameTitle'), oninput: (e) => { f.name = e.target.value; changed(); } }),
     h('input', { type: 'text', class: 'cal-url', value: f.url || '', placeholder: t('s.feeds.urlPlaceholder'), spellcheck: 'false', title: t('s.feeds.urlTitle'),
       oninput: (e) => { f.url = e.target.value.trim(); changed(); } }),
-    h('button', { class: 'btn sm danger', onclick: () => { cfg.feeds.splice(i, 1); renderFeeds(); changed(); } }, t('s.js.remove')))));
+    // ▲ ▼ move a feed next to the ones it belongs with (#1967); the widget still shows headlines newest first
+    h('div', { class: 'row', style: { gap: '6px', flexWrap: 'nowrap' } },
+      h('button', { class: 'btn sm', title: t('s.ha.up'), 'aria-label': t('s.ha.up'), disabled: i === 0, onclick: () => moveFeed(i, -1) }, '▲'),
+      h('button', { class: 'btn sm', title: t('s.ha.down'), 'aria-label': t('s.ha.down'), disabled: i === cfg.feeds.length - 1, onclick: () => moveFeed(i, 1) }, '▼'),
+      h('button', { class: 'btn sm danger', onclick: () => { cfg.feeds.splice(i, 1); renderFeeds(); changed(); } }, t('s.js.remove'))))));
+}
+function moveFeed(i, by) {
+  const j = i + by;
+  if (j < 0 || j >= cfg.feeds.length) return;
+  [cfg.feeds[i], cfg.feeds[j]] = [cfg.feeds[j], cfg.feeds[i]];
+  renderFeeds(); changed();
+  // keep the keyboard on the button that moved, now on the row it moved to; at either end that button is off, so the
+  // other direction's takes it
+  const [up, down] = $('feedList').children[j]?.querySelectorAll('button') || [];
+  const b = by < 0 ? (up && !up.disabled ? up : down) : (down && !down.disabled ? down : up);
+  b?.focus();
 }
 $('feedAdd').onclick = () => {
   cfg.feeds ??= [];
+  if (cfg.feeds.length >= FEEDS_MAX) return;
   cfg.feeds.push({ name: '', url: '', category: '' });
   renderFeeds(); changed();
 };
@@ -6387,19 +6630,27 @@ $('codexHomeAdd').onclick = () => {
   renderCodexHomes(); changed();
   $('codexHomeList').querySelector('.cdir-row:last-child input')?.focus();
 };
-// Other accounts of the API-key plans (Z.ai, Ollama, MiniMax): each one gets a card of its own, next to the card of
-// the provider's own key. Blank rows are dropped by the agent when saving.
-const QUOTA_ACCOUNT_PROVIDERS = [['zai', 'Z.ai'], ['ollama', 'Ollama'], ['minimax', 'MiniMax']];
+// Other accounts of the quota providers: each one gets a card of its own, next to the card of the provider's own
+// key. Blank rows are dropped by the agent when saving.
+const QUOTA_ACCOUNT_PROVIDERS = [['zai', 'Z.ai'], ['ollama', 'Ollama'], ['minimax', 'MiniMax'], ['opencodego', 'OpenCode Go'], ['kimi', 'Kimi for Coding'], ['cline', 'Cline'], ['commandcode', 'Command Code']];
+const QUOTA_ACCOUNT_PATHS = new Set(['cline', 'commandcode']);
 function renderQuotaAccounts() {
   const accounts = cfg.quotaAccounts ??= [];
-  $('quotaAccountList').replaceChildren(...accounts.map((a, i) => h('div', { class: 'qacct-row' },
-    h('select', { onchange: (e) => { if (a.provider !== e.target.value) { a.provider = e.target.value; delete a.apiKeySet; delete a.apiKey; changed(); renderQuotaAccounts(); } } },
-      ...QUOTA_ACCOUNT_PROVIDERS.map(([id, name]) => h('option', { value: id, selected: a.provider === id }, name))),
-    h('input', { type: 'text', value: a.label || '', placeholder: 'work', maxlength: '20', oninput: (e) => { a.label = e.target.value; changed(); } }),
-    // the key is write-only: the page never had it, so an untouched field leaves it out and the stored one stays
-    h('input', { type: 'password', value: typeof a.apiKey === 'string' ? a.apiKey : '', placeholder: a.apiKeySet ? '••••••••' : '', autocomplete: 'new-password', spellcheck: 'false',
-      oninput: (e) => { a.apiKey = e.target.value; changed(); } }),
-    h('button', { class: 'btn sm danger', onclick: () => { accounts.splice(i, 1); renderQuotaAccounts(); changed(); } }, t('s.js.remove')))));
+  $('quotaAccountList').replaceChildren(...accounts.map((a, i) => {
+    const pathAccount = QUOTA_ACCOUNT_PATHS.has(a.provider);
+    return h('div', { class: 'qacct-row' },
+      h('select', { onchange: (e) => { if (a.provider !== e.target.value) { a.provider = e.target.value; delete a.apiKeySet; delete a.apiKey; changed(); renderQuotaAccounts(); } } },
+        ...QUOTA_ACCOUNT_PROVIDERS.map(([id, name]) => h('option', { value: id, selected: a.provider === id }, name))),
+      h('input', { type: 'text', value: a.label || '', placeholder: 'work', maxlength: '20', oninput: (e) => { a.label = e.target.value; changed(); } }),
+      // a key account: the key is write-only (the page never had it); a folder/file account: the path of its sign-in
+      pathAccount
+        ? h('input', { type: 'text', value: typeof a.path === 'string' ? a.path : '', spellcheck: 'false',
+            placeholder: a.provider === 'cline' ? 'C:\\Users\\you\\.cline\\data' : 'C:\\Users\\you\\AppData\\Roaming\\Command Code\\app-state.json',
+            oninput: (e) => { a.path = e.target.value; changed(); } })
+        : h('input', { type: 'password', value: typeof a.apiKey === 'string' ? a.apiKey : '', placeholder: a.apiKeySet ? '••••••••' : '', autocomplete: 'new-password', spellcheck: 'false',
+            oninput: (e) => { a.apiKey = e.target.value; changed(); } }),
+      h('button', { class: 'btn sm danger', onclick: () => { accounts.splice(i, 1); renderQuotaAccounts(); changed(); } }, t('s.js.remove')));
+  }));
   $('quotaAccountAdd').hidden = accounts.length >= 10;
 }
 $('quotaAccountAdd').onclick = () => {
@@ -6476,7 +6727,7 @@ const RULE_PRESETS = [
 let activeRules = [];
 
 function renderRules() {
-  cfg.rules ??= []; cfg.calendars ??= []; cfg.feeds ??= []; cfg.cameras ??= { ffmpeg: '', sources: [] }; cfg.photos ??= { source: 'folder', folder: '', subfolders: true, immichUrl: '', immichKey: '', immichAlbum: '', immichAlbumName: '' }; cfg.console ??= { profiles: [] }; cfg.phones ??= []; cfg.homeAssistant ??= {}; cfg.mqtt ??= { enabled: false, port: 1883, transport: 'tcp', webSocketPath: '/mqtt', keepAliveSec: 60, cleanSession: true, subscriptions: [], actions: [] }; cfg.obs ??= { enabled: false, url: 'ws://127.0.0.1:4455' }; cfg.phoneMic ??= { enabled: false, source: 'mic-camcorder', endpoint: 'CABLE Input', latencyMs: 50, maxBufferMs: 150, gain: 1, serverPath: null, startMuted: false }; cfg.discord ??= { enabled: false }; cfg.steam ??= { enabled: false };
+  cfg.rules ??= []; cfg.calendars ??= []; cfg.feeds ??= []; cfg.cameras ??= { ffmpeg: '', sources: [] }; cfg.photos ??= { source: 'folder', folder: '', subfolders: true, immichUrl: '', immichKey: '', immichAlbum: '', immichAlbumName: '' }; cfg.console ??= { profiles: [] }; cfg.phones ??= []; cfg.homeAssistant ??= {}; cfg.mqtt ??= { enabled: false, port: 1883, transport: 'tcp', webSocketPath: '/mqtt', keepAliveSec: 60, cleanSession: true, subscriptions: [], actions: [] }; cfg.obs ??= { enabled: false, url: 'ws://127.0.0.1:4455' }; cfg.phoneMic ??= { enabled: false, source: 'mic-camcorder', endpoint: 'CABLE Input', latencyMs: 50, maxBufferMs: 150, gain: 1, serverPath: null, startMuted: false, bluetooth: false }; cfg.discord ??= { enabled: false }; cfg.steam ??= { enabled: false };
   $('rulePresets').replaceChildren(...RULE_PRESETS.map(([label, make]) => h('button', { class: 'btn', onclick: () => {
     cfg.rules.push({ id: '', enabled: true, ...make() });
     renderRules(); changed();
@@ -7267,8 +7518,29 @@ function renderEditor() {
     onclick: () => { colorIn.value = c; upd('color', c); markSwatch(); } })));
   const markSwatch = () => sw.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.c === s.color));
   markSwatch();
-  const cmdIn = h('input', { type: 'text', class: 'technical-input', value: s.cmd || '', placeholder: t('s.k.cmdPlaceholder'), oninput: (e) => upd('cmd', e.target.value, false) });
-  const preset = h('select', { onchange: (e) => { if (e.target.value) { cmdIn.value = e.target.value; upd('cmd', e.target.value, false); cmdIn.focus(); } e.target.value = ''; } },
+  // a key that reads its state from the computer drops the state key and off action the editor no longer shows
+  // the on / off controls (and the mute label) follow the command into, out of and within the own-state set; the redraw
+  // keeps the caret in the command field, so typing goes on
+  const setCmd = (cmd) => {
+    const old = (s.cmd || '').trim();
+    if (ownState(cmd)) { delete s.stateKey; delete s.offCmd; delete s.offArgs; }
+    upd('cmd', cmd, false);
+    if (old === cmd.trim() || !(ownState(old) || ownState(cmd))) return;
+    const at = cmdIn.selectionStart ?? cmd.length;
+    renderEditor();
+    const field = $('keyCmd');
+    if (field) { field.focus(); field.setSelectionRange(at, at); }
+  };
+  const cmdIn = h('input', { type: 'text', id: 'keyCmd', class: 'technical-input', value: s.cmd || '', placeholder: t('s.k.cmdPlaceholder'), oninput: (e) => setCmd(e.target.value) });
+  const preset = h('select', { onchange: (e) => {
+    const cmd = e.target.value;
+    e.target.value = '';
+    if (!cmd) return;
+    cmdIn.value = cmd;
+    cmdIn.setSelectionRange(cmd.length, cmd.length);
+    setCmd(cmd);
+    $('keyCmd')?.focus();
+  } },
     ...presets().map(([v, l]) => h('option', { value: v }, tl(l))));
 
   ed.append(
@@ -7434,9 +7706,9 @@ function actionFields(s, upd, text, cmdIn, preset) {
 
   const isMute = s.cmd === 'builtin:mute';
   // these keys read their state from the computer, so they are always on / off keys
-  const ownState = isMute || s.cmd === 'builtin:screens';
+  const isOwnState = ownState(s.cmd);
   if (kind !== 'cycle') fields.push(h('label', { class: 'check', style: { marginTop: '4px' } },
-    h('input', { type: 'checkbox', checked: !!s.toggle || ownState, disabled: ownState, onchange: (e) => { s.toggle = e.target.checked; if (s.toggle) delete s.value; changed(); renderEditor(); } }),
+    h('input', { type: 'checkbox', checked: !!s.toggle || isOwnState, disabled: isOwnState, onchange: (e) => { s.toggle = e.target.checked; if (s.toggle) delete s.value; changed(); renderEditor(); } }),
     isMute ? t('s.k.toggleLabelMute') : t('s.k.toggleLabel')));
   if (kind === 'run' && !s.toggle) {
     // the agent gives a number only to a key that starts a program or opens an address: a built-in command (lock,
@@ -7453,7 +7725,7 @@ function actionFields(s, upd, text, cmdIn, preset) {
     fill();
     fields.push(box);
   }
-  if (s.toggle && !ownState) {
+  if (s.toggle && !isOwnState) {
     fields.push(text('stateKey', t('s.k.stateKey'), 'e.g. teams-muted',
       tc('A value pushed to /api/push/<key> (true / on / 1 = on), or <key>=<value> to be on while the key holds that value. Without it the phone shows the state after each tap.')));
     if (kind === 'run') fields.push(text('offCmd', t('s.cd.offCmdPlaceholder'), t('s.cd.offCmdHint')), text('offArgs', t('s.k.offArgs'), ''));
@@ -7943,6 +8215,25 @@ function appearanceEditor(owner, parents, label, widget = false) {
     if (!widget) numeric('gap', t('s.ap.gap'), 24, 8);
     numeric('padding', t('s.ap.padding'), 24, 12);
     if (!widget) numeric('pagePadding', t('s.ap.pagePadding'), 32, 14);
+    if (!widget && !parents().length) {
+      const cutout = h('input', {
+        type: 'checkbox',
+        id: 'pageEdgesCutout',
+        checked: cfg.display?.pageEdgesCutout === true,
+        'aria-labelledby': 'pageEdgesCutoutLabel',
+        'aria-describedby': 'pageEdgesCutoutHint',
+        onchange: e => {
+          cfg.display ??= {};
+          cfg.display.pageEdgesCutout = e.target.checked;
+          changed();
+        },
+      });
+      fields.push(h('div', { class: 'field' },
+        h('div', { class: 'row', style: { gap: '8px' } },
+          h('label', { class: 'switch' }, cutout, h('span')),
+          h('span', { id: 'pageEdgesCutoutLabel' }, t('s.display.pageEdgesCutout'))),
+        h('span', { class: 'hint', id: 'pageEdgesCutoutHint' }, t('s.display.pageEdgesCutoutHint'))));
+    }
     // A page's own album art tint (#1802): pages only. The global level is Display's, and a widget has no background.
     if (!widget && parents().length) {
       const levels = { off: t('s.artTint.off'), subtle: t('s.artTint.subtle'), vivid: t('s.artTint.vivid'), immersive: t('s.artTint.immersive') };
@@ -8095,6 +8386,7 @@ function applyLanguageUi(langPref) {
   document.querySelector('[data-bind="adbPath"]').placeholder = tc('auto-detected');
   fitLeads(); // translated intros can be shorter or longer than the old text
   measureHeader(); // and the header's buttons are words too
+  renderTranslations(); // the translations report, in the page's language (its list only once it is on screen)
 }
 
 // Color scheme of this settings page: follow the system, or force light or dark. It is a per-browser
@@ -8161,8 +8453,9 @@ function bindForm() {
     else if (type === 'artTint') el.value = v === false || v === 'off' ? 'off' : v === 'vivid' || v === 'immersive' ? v : 'subtle';
     else if (p === 'display.pixelShiftDistance') el.value = v === 4 || v === 8 ? v : 2;
     else if (p === 'display.networkSpeedUnit') el.value = v === 'bits' ? 'bits' : 'bytes';
-    else el.value = v ?? (p === 'display.widgetFill' ? 100 : '');
+    else el.value = v ?? (p === 'display.widgetFill' || p === 'display.approvalTextSize' ? 100 : '');
     if (p === 'display.widgetFill') $('widgetFillValue').textContent = el.value + '%';
+    if (p === 'display.approvalTextSize') $('approvalTextSizeValue').textContent = el.value + '%';
     el.oninput = el.onchange = () => {
       let val = el.type === 'checkbox' ? el.checked : el.value;
       if (type === 'num') val = parseFloat(val);
@@ -8176,6 +8469,7 @@ function bindForm() {
       if (p === 'adbPath' && val === '') val = null;
       setPath(cfg, p, val);
       if (p === 'display.widgetFill') $('widgetFillValue').textContent = val + '%';
+      if (p === 'display.approvalTextSize') $('approvalTextSizeValue').textContent = val + '%';
       if (p === 'libreHardwareMonitorPort') renderLhmSetup();
       $('nbv').textContent = Math.round(cfg.night.brightness * 100) + '%';
       if (p === 'charge.method') renderCharge();
@@ -8196,6 +8490,7 @@ function bindForm() {
   renderKlipper();
   renderBambu();
   renderOctoPrint();
+  renderTrueNas();
   renderWebsites();
   renderMail();
   renderJellyfin();
@@ -8305,12 +8600,81 @@ function renderIgnoredNames() {
   box.textContent = named.length ? t('s.conn.ignoredNow', { devices: named.join(', ') }) : '';
 }
 
+// USB phones that wait for Trust on this computer (UsbTrust): a banner on every section, and Trust or Ignore in Phone
+// connection. A phone that is not trusted reports its own name and model: they are only ever shown as text.
+function untrustedLabel(e) {
+  return [e.name, e.model && e.model !== e.name ? e.model : null, e.serial].filter(Boolean).join(' \u00b7 ');
+}
+function renderUntrusted(list) {
+  list = (Array.isArray(list) ? list : []).filter((e) => e && typeof e.serial === 'string' && e.serial);
+  $('usbTrustBanner').hidden = !list.length;
+  $('usbTrustBannerText').textContent = list.length ? t('s.conn.untrustedBanner', { phone: list.map(untrustedLabel).join(', ') }) : '';
+  $('usbUntrusted').hidden = !list.length;
+  const box = $('usbUntrustedList');
+  const key = JSON.stringify(list);
+  if (box.dataset.key === key) return; // drawn again only when it changes, so a button keeps its focus between polls
+  box.dataset.key = key;
+  box.replaceChildren(...list.map((e) => h('div', { class: 'usb-untrusted-row' }, h('b', {}, untrustedLabel(e)),
+    h('button', { type: 'button', class: 'btn primary sm', 'data-i18n': 's.conn.trust', 'data-serial': e.serial,
+      onclick: (ev) => usbTrustAction(e.serial, true, ev.currentTarget) }, t('s.conn.trust')),
+    h('button', { type: 'button', class: 'btn sm', 'data-i18n': 's.conn.addIgnoredDevice',
+      onclick: (ev) => usbTrustAction(e.serial, false, ev.currentTarget) }, t('s.conn.addIgnoredDevice')))));
+}
+$('usbTrustReview').onclick = () => {
+  const card = $('usbUntrusted').closest('.card'); // Phone connection (an id would change its address, #s/system/conn)
+  if (card.offsetParent === null) { location.hash = `#s/${card.dataset.area}/${card.dataset.slug}`; route(); }
+  card.scrollIntoView({ block: 'start' });
+};
+async function usbTrustAction(serial, trust, btn) {
+  if (phoneActionPending) return;
+  phoneActionPending = true; // Revert waits, as for Disconnect: it would put the old lists back under the new version
+  $('revert').disabled = true;
+  if (btn) btn.disabled = true;
+  await queuePicture(() => usbTrustRequest(serial, trust, btn));
+}
+async function usbTrustRequest(serial, trust, btn) {
+  try {
+    const headers = {};
+    if (cfgVersion) headers['X-Config-Version'] = cfgVersion;
+    const res = await fetch(`/api/settings/usb-${trust ? 'trust' : 'ignore'}?serial=${encodeURIComponent(serial)}`, { method: 'POST', headers });
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 409) { toast(t('s.js.saveFirst'), true); return; }
+    if (res.status === 404) { toast(t('s.conn.trustGone'), true); loadInfo(); return; }
+    if (!res.ok) { toast(t('s.conn.trustFailed'), true); return; }
+    if (j.version) cfgVersion = j.version;
+    // the saved lists as the agent wrote them; an unsaved edit of the ignored devices on this page stays
+    const trusted = Array.isArray(j.trustedUsbSerials) ? j.trustedUsbSerials : [];
+    const ignored = Array.isArray(j.ignoredDeviceSerials) ? j.ignoredDeviceSerials : [];
+    cfg.trustedUsbSerials = trusted;
+    if (!trust) {
+      cfg.ignoredDeviceSerials = [...new Set([...(cfg.ignoredDeviceSerials || []), serial])];
+      $('ignoredDeviceSerials').value = cfg.ignoredDeviceSerials.join('\n');
+      renderIgnoredNames();
+    }
+    try {
+      const s = JSON.parse(saved);
+      s.trustedUsbSerials = trusted;
+      if (!trust) s.ignoredDeviceSerials = ignored;
+      saved = JSON.stringify(s);
+    } catch (_) {}
+    toast(t(trust ? 's.conn.trustDone' : 's.conn.ignoreDone'));
+    loadInfo();
+  } catch (_) {
+    toast(t('s.conn.trustFailed'), true);
+  } finally {
+    phoneActionPending = false;
+    if (btn) btn.disabled = false;
+    changed();
+  }
+}
+
 async function loadInfo() {
   loadWorkBuddyAlways();
   try {
     const i = await (await fetch('/api/info')).json();
     guideInfo = i; // the setup guide reads it (see refreshGuide, run when this ends)
     $('ver').textContent = 'v' + i.version;
+    renderUntrusted(i.untrusted); // first: the later requests of this function must not hold back the question
     const pill = $('phone');
     pill.className = 'pill' + (i.connected ? ' on' : '');
     pill.querySelector('span').textContent = i.connected ? t('s.conn.connected') + (i.via ? ' · ' + i.via : '') : t('s.conn.notConnected');
@@ -8326,6 +8690,7 @@ async function loadInfo() {
       }
     }
     $('codexMcp').hidden = i.os !== 'windows';
+    $('copilotWatchWslOption').hidden = osName !== 'windows';
     $('lhmHelp').hidden = osName !== 'windows';
     $('mediaArtworkCard').hidden = osName !== 'linux';
     const lhm = i.sensors?.lhm;
@@ -8341,7 +8706,9 @@ async function loadInfo() {
     $('cameraScreen').hidden = false;
     $('cameraAddScreen').hidden = osName !== 'windows'; // ffmpeg's gdigrab: Windows only; a browser tab works everywhere
     if ($('phoneMicCard')) { $('phoneMicCard').hidden = osName !== 'windows'; if (osName === 'windows') renderPhoneMicState(); }
-    $('deviceBatteriesCard').hidden = osName !== 'windows'; // the Corsair reader is Windows only
+    $('deviceBatteriesCard').hidden = osName !== 'windows' && osName !== 'linux';
+    $('windowsBatteries').hidden = osName !== 'windows';
+    $('linuxBatteries').hidden = osName !== 'linux';
     $('computerTimeCard').hidden = osName !== 'windows'; // recording is Windows only for now
     $('followComputerLockOption').style.display = osName === 'macos' ? '' : 'none';
     $('followWindowsLockOption').style.display = osName === 'windows' ? '' : 'none';
@@ -8442,12 +8809,18 @@ async function loadInfo() {
 function fillDefaults() {
   cfg.libreHardwareMonitorPort ??= 8085;
   cfg.nvidiaSmi ??= true;
+  // the corrections of the interface text (Translations): there, even empty, so the last one taken back is no change
+  if (!cfg.translations || typeof cfg.translations !== 'object' || Array.isArray(cfg.translations)) cfg.translations = {};
   cfg.batteries ??= { corsair: false };
   cfg.pages = fitPages(cfg.pages); cfg.shortcuts ??= []; cfg.rules ??= []; cfg.display ??= {}; cfg.display.wallpaper ??= { dim: 45, blur: 0 }; cfg.night = { enabled: true, start: '00:30', end: '07:30', brightness: 0.02, torch: 'off', torchMin: 5, ...cfg.night }; cfg.weather ??= {}; cfg.weather.unit ??= 'celsius'; cfg.weather.model ??= ''; cfg.photos ??= { source: 'folder', folder: '', subfolders: true, immichUrl: '', immichKey: '', immichAlbum: '', immichAlbumName: '' }; cfg.lan ??= { enabled: false, port: 8766 }; cfg.updates ??= { auto: true, repo: 'ersinkoc/phonebox' }; cfg.claude ??= { phoneApprovals: true, timeoutSec: 90, onlyWhenAway: false, shareSessionTitles: false, shareConversation: false, replyOnStop: false, watchWsl: false }; cfg.claude.extraCredentialDirs ??= []; cfg.opencode ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false, sessions: false };
+  cfg.copilot = (cfg.copilot && typeof cfg.copilot === 'object' && !Array.isArray(cfg.copilot)) ? cfg.copilot : {};
+  if (typeof cfg.copilot.sessions !== 'boolean') cfg.copilot.sessions = false;
+  if (typeof cfg.copilot.watchWsl !== 'boolean') cfg.copilot.watchWsl = false;
+  if (typeof cfg.copilot.shareSessionTitles !== 'boolean') cfg.copilot.shareSessionTitles = false;
   cfg.codexBar ??= { providers: DEFAULT_PROVIDERS, rotate: true, pageSize: 2, rotateInterval: 8 }; cfg.codexBar.extraCodexHomes ??= [];
   for (const [k, v] of Object.entries({ language: 'auto', hour12: false, idleReturnSec: 90, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30, keepAwake: true, openOnConnect: true,
     finishVibrationPattern: 'default', finishVibrationStrength: 'default',
-    showSeconds: true, weekStart: 'monday', vibrate: true, finishToast: true, finishToastSec: 3, finishSound: false, approvalSound: false, notifySound: false, finishTone: 'rising', approvalTone: 'beeps', notifyTone: 'beeps', finishSoundVolume: 70, volumeKeys: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, phoneCardEdit: false, theme: 'default', accent: '#2dd4bf' })) cfg.display[k] ??= v;
+    showSeconds: true, newYearShow: true, weekStart: 'monday', vibrate: true, finishToast: true, finishToastSec: 3, finishSound: false, approvalSound: false, notifySound: false, tapSound: false, finishTone: 'rising', approvalTone: 'beeps', notifyTone: 'beeps', finishSoundVolume: 70, volumeKeys: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, phoneCardEdit: false, theme: 'default', accent: '#2dd4bf' })) cfg.display[k] ??= v;
   cfg.charge ??= { enabled: false, min: 50, max: 80, method: 'ha' };
   cfg.steam ??= { enabled: false };
   cfg.slack ??= { enabled: false };
@@ -8461,6 +8834,7 @@ function fillDefaults() {
   cfg.mail ??= { enabled: false, everySec: 120, accounts: [] };
   cfg.bambu ??= { enabled: false, printers: [] };
   cfg.octoPrint ??= { enabled: false, printers: [] };
+  cfg.trueNas ??= { enabled: false, servers: [] };
   cfg.websites ??= { enabled: false, everySec: 60, sites: [] };
   cfg.jellyfin ??= { enabled: false };
   cfg.computerTime = { enabled: false, idleMin: 5, ignore: [], ...cfg.computerTime };
@@ -8540,6 +8914,9 @@ async function load({ keepView = false, submitted } = {}) {
   forgetDeckPics();
   forgetPagePics();
   jellyfinSavedUrl = cfg.jellyfin?.url || ''; // the address the saved key belongs to
+  // the saved corrections of the interface text apply to this page too (i18n.js checks each one again); the panel
+  // preview shows the ones being edited
+  window.PhoneBoxI18n?.setOverrides?.(cfg.translations);
   renderSettings();
   // the editors fill in the sections and fields they own (feeds, cameras, an action's "enabled", ...), so the
   // baseline is taken after they ran: otherwise a freshly loaded page already counts as unsaved, and Revert can never
@@ -8588,6 +8965,7 @@ async function doSave() {
   if (badAction) { toast(t('s.mqtt.actionBad'), true); badAction.reportValidity(); return false; }
   const badRelease = $('ruleList').querySelector('input[aria-invalid="true"]');
   if (badRelease) { toast(badRelease.validationMessage || t('s.couldNotSave'), true); badRelease.reportValidity(); return false; }
+  if (translationsBlockSave()) return false;
   const headers = { 'Content-Type': 'application/json' };
   if (cfgVersion) headers['X-Config-Version'] = cfgVersion;
   const submitted = JSON.stringify(cfg);
@@ -8613,9 +8991,388 @@ async function doSave() {
   return true;
 }
 
+// ---------------------------------------------------------------- Settings › System › Translations
+// The interface texts of one language: those it ships no translation of, those that read the same as in English, and
+// those whose English text it translates in more than one way, each with a field to correct it. Dictionary strings are
+// listed by their key; catalog and panel entries, which their dictionaries key by the English text, as "tc:<English>" and
+// "tp:<English>". A correction is saved in cfg.translations, text only (TranslationOverrides.cs), with the English text
+// and the shipped translation it was made against, so an update that changes either is listed under Needs review.
+const TR_PAGE = 40;
+const TR_MAX = 1000; // corrections in all languages together (TranslationOverrides.MaxCount)
+// picked: the user chose the report's language; until then it follows the page's. open: the strings whose field the
+// user opened (Correct); a string with a correction has its field open anyway
+const tr = { lang: '', picked: false, q: '', filter: 'all', area: '', shown: TR_PAGE, open: new Set() };
+let trUi = null, trKeysCache = null, trKeySetCache = null, trNamesCache = null, trSeen = false, trObserver = null, trDrawWaits = false;
+let trSavedCache = { src: null, map: {} };
+const trMissingCache = new Map();
+const TR_TOKEN = /(\{\w+\}|<\/?[A-Za-z][^<>]*>)/;
+// a text whose English holds a tag (the hints drawn as HTML) cannot be corrected here: its fixes go through pull requests
+const TR_TAG = /<\/?[A-Za-z][^<>]*>/;
+const trI18n = () => window.PhoneBoxI18n;
+// widgets whose strings are keyed w.<name>.…: the name the catalog gives them
+const TR_WIDGETS = { a: 'Audio', bambu: 'Bambu Lab', camera: 'Camera', checklist: 'Checklist', computerTime: 'Computer time', console: 'App console',
+  dictate: 'Dictate', discord: 'Discord', gh: 'GitHub', ghstars: 'GitHub stars', haVoice: 'Home Assistant voice', hermes: 'Hermes', jellyfin: 'Jellyfin',
+  klipper: 'Klipper', lyrics: 'Lyrics', mail: 'Mail', note: 'Note', octoprint: 'OctoPrint', spl: 'Spotify playlists', steam: 'Steam friends',
+  steamlib: 'Steam library', trello: 'Trello', websites: 'Websites' };
+
+// every string of the interface: the dictionary keys, then the catalog and panel entries by their English text
+function trKeys() {
+  const I18n = trI18n();
+  if (trKeysCache) return trKeysCache;
+  const catalog = new Set(), panel = new Set();
+  for (const map of Object.values(I18n.CATALOG)) for (const k of Object.keys(map || {})) catalog.add(k);
+  for (const map of Object.values(I18n.PANEL)) for (const k of Object.keys(map || {})) panel.add(k);
+  trKeysCache = [...Object.keys(I18n.STRINGS.en).sort(), ...[...catalog].sort().map((k) => 'tc:' + k), ...[...panel].sort().map((k) => 'tp:' + k)];
+  return trKeysCache;
+}
+const trKeySet = () => (trKeySetCache ??= new Set(trKeys()));
+const trEnglish = (key) => (key.startsWith('tc:') || key.startsWith('tp:') ? key.slice(3) : trI18n().STRINGS.en[key] ?? '');
+// the translation a language ships; undefined when it ships none and the English text shows
+function trShippedOwn(lang, key) {
+  const I18n = trI18n();
+  const catalog = key.startsWith('tc:'), panel = key.startsWith('tp:');
+  const map = (catalog ? I18n.CATALOG : panel ? I18n.PANEL : I18n.STRINGS)[lang], k = catalog || panel ? key.slice(3) : key;
+  return map && Object.prototype.hasOwnProperty.call(map, k) ? map[k] : undefined;
+}
+const trShipped = (lang, key) => trShippedOwn(lang, key) ?? trEnglish(key);
+// Names, units and codes (Claude Code, Jellyfin, USB) have nothing to translate: they are the strings that most languages
+// written in the Latin alphabet ship as they are in English. Read from the shipped translations, so there is no list of
+// names to keep up to date; the other alphabets often write a name their own way and are not asked.
+const TR_LATIN = ['tr', 'de', 'fr', 'es', 'it', 'pt', 'pt-BR', 'ro', 'nl', 'pl', 'vi', 'id', 'cs'];
+function trNames() {
+  trNamesCache ??= new Set(trKeys().filter((key) => {
+    const en = trEnglish(key);
+    let same = 0, translated = 0;
+    for (const lang of TR_LATIN) {
+      const text = trShippedOwn(lang, key);
+      if (text === en) same++; else if (text !== undefined) translated++;
+    }
+    return same >= 3 && translated * 2 <= same;
+  }));
+  return trNamesCache;
+}
+// the share of the strings a language translates, names left out: worked out once per language
+function trCoverage(lang) {
+  const keys = trKeys();
+  if (!trMissingCache.has(lang)) trMissingCache.set(lang, keys.filter((k) => trShippedOwn(lang, k) === undefined && !trNames().has(k)).length);
+  return Math.floor((keys.length - trMissingCache.get(lang)) / keys.length * 100);
+}
+function trArea(key) {
+  if (key.startsWith('tc:')) return { id: 'catalog', label: t('s.tr.area.catalog') };
+  if (key.startsWith('tp:')) return { id: 'panel', label: t('s.tr.area.panel') };
+  const [p, q] = key.split('.');
+  if (['panel', 'pq', 'pace', 'sess', 'status', 'appUpdate', 'cast', 'bp'].includes(p)) return { id: 'panel', label: t('s.tr.area.panel') };
+  if (p === 's' || p === 'lang') return { id: 'settings', label: t('s.tr.area.settings') };
+  if (p === 'wx') return { id: 'w:weather', label: t('s.tr.area.widget', { name: tc('Weather') }) };
+  if (p === 'w' && TR_WIDGETS[q] && key.split('.').length > 2) return { id: 'w:' + q, label: t('s.tr.area.widget', { name: tc(TR_WIDGETS[q]) }) };
+  if (p === 'w') return { id: 'widgets', label: t('s.tr.area.widgets') };
+  return { id: 'shared', label: t('s.tr.area.shared') };
+}
+// plural pairs share a stem: panel.instanceOne / panel.instanceMany
+function trPlural(key) {
+  const m = key.match(/^(.*)(One|Many)$/);
+  return m && trI18n().STRINGS.en[m[1] + (m[2] === 'One' ? 'Many' : 'One')] !== undefined ? m[2] : '';
+}
+// the user's corrections in the language shown: those being edited, and those saved (to tell an edit not saved yet)
+const trOv = (lang = tr.lang) => cfg?.translations?.[lang] || {};
+function trSaved(lang = tr.lang) {
+  if (trSavedCache.src !== saved) {
+    let map = {};
+    try { map = JSON.parse(saved).translations || {}; } catch (_) { }
+    trSavedCache = { src: saved, map };
+  }
+  return trSavedCache.map[lang] || {};
+}
+// what the language shows: the user's correction, or the shipped translation; undefined when the English text shows
+const trOwn = (key) => trOv()[key]?.text ?? trShippedOwn(tr.lang, key);
+function trProblem(english, text) {
+  const p = trI18n().overrideProblem(english, text);
+  if (!p) return '';
+  if (p.kind === 'keep') return t('s.tr.err.keep', { tokens: p.tokens.join(', ') });
+  if (p.kind === 'remove') return t('s.tr.err.remove', { tokens: p.tokens.join(', ') });
+  if (p.kind === 'long') return t('s.tr.err.long', { n: p.max.toLocaleString() });
+  if (p.kind === 'markup') return t('s.tr.err.markup');
+  if (p.kind === 'html') return t('s.tr.htmlOnly');
+  return t('s.tr.err.unclosed');
+}
+// the translations each English text has in the language shown: an entry with neither a correction nor a shipped
+// translation has none to compare (its English fallback is not one), and is listed as not translated yet instead
+function trVariants() {
+  const by = new Map();
+  for (const k of trKeys()) {
+    const own = trOwn(k);
+    if (own !== undefined) { const en = trEnglish(k); (by.get(en) || by.set(en, []).get(en)).push(own); }
+  }
+  return by;
+}
+function trInfo(key, groups) {
+  // a correction of a text this version no longer has (an update removed it, or changed the English of a catalog or
+  // panel entry): listed under Needs review, where it can be removed
+  const gone = !trKeySet().has(key);
+  const shippedOwn = gone ? undefined : trShippedOwn(tr.lang, key), o = trOv()[key];
+  const en = gone ? o?.source || trEnglish(key) : trEnglish(key);
+  if (gone) return { key, en, text: o?.text ?? '', o, gone, review: true, edited: trEdited(key, o), err: '', others: [], area: trArea(key), plural: '' };
+  const own = o ? o.text : shippedOwn, text = own ?? en;
+  const count = (list) => list.reduce((m, v) => m.set(v, (m.get(v) || 0) + 1), new Map());
+  // the other ways the same English text is translated: either may be right (Clear a list, a clear sky)
+  const others = own === undefined ? [] : [...count(groups.get(en) || [])].filter(([v]) => v !== text);
+  // in English although it is no name: either nothing is shipped for this language, or a translation that reads the same
+  // ("Message" in French), which may be right
+  const english = text === en && !trNames().has(key);
+  const missing = english && own === undefined;
+  // an update changed what the correction was made against: the English text (a catalog or panel entry is keyed by its
+  // English, so it would be another entry) or the shipped translation; or it now ships the corrected text itself
+  const stale = !!o && !key.startsWith('tc:') && !key.startsWith('tp:') && o.source !== en;
+  const nowShipped = !!o && o.text === shippedOwn;
+  const shippedChanged = !!o && !nowShipped && (o.shipped ?? null) !== (shippedOwn ?? null);
+  return {
+    key, en, text, shippedOwn, o, missing, same: english && !missing, others, inconsistent: others.length > 0, area: trArea(key), plural: trPlural(key),
+    stale, nowShipped, shippedChanged, review: stale || nowShipped || shippedChanged, edited: trEdited(key, o), err: o ? trProblem(en, o.text) : '', html: TR_TAG.test(en),
+  };
+}
+// changed since the last save
+function trEdited(key, o) {
+  const s = trSaved()[key];
+  return s?.text !== o?.text || (s?.source ?? '') !== (o?.source ?? '') || (s?.shipped ?? null) !== (o?.shipped ?? null);
+}
+// every string of the interface, then the corrections of strings it no longer has
+const trAll = () => {
+  const g = trVariants();
+  return [...trKeys(), ...Object.keys(trOv()).filter((k) => !trKeySet().has(k)).sort()].map((k) => trInfo(k, g));
+};
+
+// the shipped text (or, untranslated, the English) needs no correction: it removes the one there is
+function trSet(key, text) {
+  cfg.translations ??= {};
+  const map = (cfg.translations[tr.lang] ??= {});
+  const shippedOwn = trShippedOwn(tr.lang, key);
+  if (text === '' || text === (shippedOwn ?? trEnglish(key))) delete map[key];
+  else map[key] = { text, source: trEnglish(key), shipped: shippedOwn ?? null };
+  if (!Object.keys(map).length) delete cfg.translations[tr.lang];
+  changed();
+}
+// Keep my text: the correction stays, now made against the English and the translation this version ships
+function trKeep(key) {
+  const o = trOv()[key];
+  if (o) { o.source = trEnglish(key); o.shipped = trShippedOwn(tr.lang, key) ?? null; changed(); }
+}
+function trUndo(key) {
+  const was = trSaved()[key];
+  cfg.translations ??= {};
+  const map = (cfg.translations[tr.lang] ??= {});
+  if (was) map[key] = { ...was }; else delete map[key];
+  if (!Object.keys(map).length) delete cfg.translations[tr.lang];
+  changed();
+}
+
+/** The agent refuses a broken correction, and more than TR_MAX: Save says so and lists them instead. */
+function translationsBlockSave() {
+  const I18n = trI18n();
+  if (!I18n?.overrideProblem) return false;
+  let total = 0, broken = 0, brokenLang = null;
+  for (const [lang, map] of Object.entries(cfg.translations || {}))
+    for (const [key, o] of Object.entries(map || {})) {
+      total++;
+      const english = I18n.englishOf(key);
+      if (english !== undefined && I18n.overrideProblem(english, o?.text ?? '')) { broken++; brokenLang ??= lang; }
+    }
+  if (!broken && total <= TR_MAX) return false;
+  // the list shows one language: the first one with a broken correction
+  if (broken) { tr.lang = brokenLang; tr.picked = true; tr.filter = 'invalid'; } else tr.filter = 'override';
+  tr.shown = TR_PAGE;
+  const card = $('translationsSettings');
+  if (card.offsetParent === null) { location.hash = `#s/${card.dataset.area}/${card.dataset.slug}`; route(); }
+  if (trUi) { trSeen = true; trDrawList(); }
+  toast(broken ? t('s.tr.saveBlocked', { n: broken }) : t('s.tr.tooMany', { n: TR_MAX.toLocaleString() }), true);
+  return true;
+}
+
+function trBuild() {
+  const I18n = trI18n();
+  const langSel = h('select', { id: 'trLang', onchange: (e) => { tr.lang = e.target.value; tr.picked = true; tr.shown = TR_PAGE; tr.open.clear(); trDrawList(); } },
+    I18n.LANGUAGES.filter((l) => l.code !== 'en').map((l) => h('option', { value: l.code, lang: l.code === 'zh' ? 'zh-Hans' : l.code }, l.nativeName)));
+  const areaSel = h('select', { id: 'trArea', onchange: (e) => { tr.area = e.target.value; tr.shown = TR_PAGE; trDrawList(); } });
+  // built again with the page's language: the search that still filters the list stays in its field
+  const search = h('input', { type: 'search', id: 'trSearch', value: tr.q, placeholder: t('s.tr.searchPh'), style: { width: '100%' },
+    oninput: (e) => { tr.q = e.target.value; tr.shown = TR_PAGE; trDrawList(); } });
+  trUi = {
+    langSel, areaSel,
+    meterText: h('div', { class: 'hint tr-meter-text' }),
+    meter: h('div', { class: 'tr-meter', 'aria-hidden': 'true' }),
+    chips: h('div', { class: 'pal-chips', role: 'group', 'aria-label': t('s.tr.f.label') }),
+    list: h('div', { class: 'tr-list' }),
+    count: h('p', { class: 'pal-count', style: { margin: '8px 0 0' } }),
+  };
+  $('trApp').replaceChildren(
+    h('div', { class: 'tr-bar' },
+      h('div', { class: 'field' }, h('label', { for: 'trLang' }, t('s.tr.language')), langSel),
+      h('div', { class: 'field' }, h('label', { for: 'trArea' }, t('s.tr.shownIn')), areaSel),
+      h('div', { class: 'field', style: { flex: '1 1 220px' } }, h('label', { for: 'trSearch' }, t('s.tr.search')), search)),
+    h('p', { class: 'hint tr-legend' }, h('span', { class: 'tr-src' }, h('mark', {}, '{n}')), ' ', t('s.tr.placeholder'), ' · ',
+      h('span', { class: 'tr-src' }, h('mark', { class: 'tag' }, '<b>')), ' ', t('s.tr.tag')),
+    h('div', { style: { marginTop: '14px' } }, trUi.meterText, trUi.meter),
+    trUi.chips, trUi.list, trUi.count);
+}
+
+function renderTranslations() {
+  const I18n = trI18n();
+  if (!$('trApp') || !I18n?.overrideProblem || !cfg) return; // the page is first translated before the settings are here
+  const langs = I18n.LANGUAGES.filter((l) => l.code !== 'en').map((l) => l.code);
+  // the page's language, which the saved one replaces once the settings are loaded, until the user picks another; the
+  // first one while the page is in English
+  if (!tr.picked && langs.includes(I18n.getLang())) tr.lang = I18n.getLang();
+  else if (!langs.includes(tr.lang)) tr.lang = langs[0];
+  trBuild(); // again on every call: the page's language may have changed
+  // the list (thousands of strings) is drawn once the setting is on screen, not with the rest of the page
+  if (trSeen) { trDrawSoon(); return; }
+  trObserver ??= new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting) || trSeen) return;
+    trSeen = true; trObserver.disconnect(); trDrawList();
+  });
+  trObserver.observe($('trApp'));
+}
+// once the running code is done: load() draws the page before it takes the new settings as the saved ones, and a list
+// drawn in between would still call the corrections it has just saved "Not saved"
+function trDrawSoon() {
+  if (trDrawWaits) return;
+  trDrawWaits = true;
+  queueMicrotask(() => { trDrawWaits = false; if (trUi) trDrawList(); });
+}
+
+function trRows(all) {
+  const q = tr.q.trim().toLowerCase();
+  return all.filter((r) => {
+    if (tr.filter === 'override' && !r.o) return false;
+    if (tr.filter === 'review' && !r.review) return false;
+    if (tr.filter === 'invalid' && !r.err) return false;
+    if (tr.filter === 'missing' && !r.missing) return false;
+    if (tr.filter === 'same' && !r.same) return false;
+    if (tr.filter === 'inconsistent' && !r.inconsistent) return false;
+    if (tr.area && r.area.id !== tr.area) return false;
+    return !q || (r.key + '\n' + r.en + '\n' + r.text).toLowerCase().includes(q);
+  });
+}
+
+function trDrawStats(all) {
+  const n = { all: all.length, override: 0, review: 0, invalid: 0, missing: 0, same: 0, inconsistent: 0 };
+  for (const r of all) {
+    if (r.o) n.override++; if (r.review) n.review++; if (r.err) n.invalid++;
+    if (r.missing) n.missing++; if (r.same) n.same++; if (r.inconsistent) n.inconsistent++;
+  }
+  if (tr.filter === 'invalid' && !n.invalid) tr.filter = 'all'; // nothing left to fix: back to every string
+  for (const opt of trUi.langSel.options) {
+    const lang = trI18n().LANGUAGES.find((l) => l.code === opt.value);
+    opt.textContent = t('s.tr.langOption', { lang: lang.nativeName, p: trCoverage(opt.value) });
+  }
+  const total = all.filter((r) => !r.gone).length; // the strings of the interface: not the corrections of gone ones
+  const pct = Math.floor((total - n.missing) / total * 100);
+  trUi.meterText.replaceChildren(
+    h('span', {}, t('s.tr.stats', { n: total.toLocaleString(), s: n.missing.toLocaleString() })),
+    h('span', {}, t('s.tr.coverage', { p: pct })));
+  trUi.meter.replaceChildren(h('i', { style: { width: ((total - n.missing) / total * 100) + '%' } }));
+  const chip = (id, label) => h('button', { type: 'button', class: 'pal-chip', 'data-filter': id, 'aria-pressed': String(tr.filter === id),
+    onclick: () => { tr.filter = id; tr.shown = TR_PAGE; trDrawList(); } }, label, h('span', { class: 'pal-chip-n' }, n[id].toLocaleString()));
+  trUi.chips.replaceChildren(chip('all', t('s.tr.f.all')), chip('override', t('s.tr.f.override')), chip('review', t('s.tr.f.review')),
+    chip('missing', t('s.tr.f.missing')), chip('same', t('s.tr.f.same')), chip('inconsistent', t('s.tr.f.inconsistent')),
+    ...(n.invalid ? [chip('invalid', t('s.tr.f.invalid'))] : []));
+  const areas = new Map();
+  for (const r of all) { const a = areas.get(r.area.id) || areas.set(r.area.id, { label: r.area.label, n: 0 }).get(r.area.id); a.n++; }
+  const order = [...areas].sort((x, y) => (x[0].startsWith('w:') - y[0].startsWith('w:')) || x[1].label.localeCompare(y[1].label));
+  trUi.areaSel.replaceChildren(h('option', { value: '' }, t('s.tr.everywhere', { n: all.length.toLocaleString() })),
+    ...order.map(([id, a]) => h('option', { value: id }, `${a.label} (${a.n.toLocaleString()})`)));
+  trUi.areaSel.value = areas.has(tr.area) ? tr.area : '';
+}
+
+// the searched words, marked where they are found
+function trHits(text, q) {
+  q = (q || '').trim();
+  if (!q) return [text];
+  const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+  return text.split(re).map((p, i) => (i % 2 ? h('mark', { class: 'hit' }, p) : p));
+}
+// placeholders and tags in two colours, the searched words in a third
+const trMarked = (s, q) => String(s).split(TR_TOKEN).flatMap((p, i) => (i % 2
+  ? [h('mark', { class: p[0] === '<' ? 'tag' : '', title: p[0] === '<' ? t('s.tr.tag') : t('s.tr.placeholder') }, p)]
+  : trHits(p, q)));
+
+function trRow(r) {
+  const shownKey = r.key.startsWith('tc:') || r.key.startsWith('tp:') ? r.key.slice(0, 2) : r.key;
+  const lang = tr.lang === 'zh' ? 'zh-Hans' : tr.lang;
+  const meta = h('div', { class: 'tr-meta' }), below = h('div'), was = h('div');
+  // a text that holds a tag is shown, not corrected: the field is for text only. The others show their field once
+  // opened, or when they have a correction
+  const ta = r.html || r.gone || !(r.o || tr.open.has(r.key)) ? null : h('textarea', { rows: 1, 'aria-label': r.key, spellcheck: 'true', lang, dir: 'auto' });
+  const row = h('div', { class: 'tr-row' + (r.plural ? ' tr-plural ' + r.plural.toLowerCase() : ''), 'data-key': r.key },
+    h('div', {},
+      h('div', { class: 'tr-key' }, trHits(shownKey, tr.q), r.plural ? h('span', { class: 'tr-pl' }, r.plural === 'One' ? t('s.tr.pluralOne') : t('s.tr.pluralMany')) : null),
+      h('div', { class: 'tr-en tr-src', lang: 'en', dir: 'ltr' }, trMarked(r.en, tr.q)),
+      h('div', { class: 'tr-where' }, h('span', {}, r.area.label)), was),
+    h('div', {}, meta,
+      ta || h('div', { class: 'tr-text tr-src', lang: r.missing ? 'en' : lang, dir: 'auto' }, trMarked(r.text, tr.q)), below));
+  // each button draws the list again, with the field of its string in focus
+  const act = (label, id, run) => h('button', { class: 'btn sm', type: 'button', 'data-act': id, onclick: () => {
+    run(); trDrawList();
+    trUi.list.querySelector(`.tr-row[data-key="${CSS.escape(r.key)}"] textarea`)?.focus();
+  } }, label);
+  const paint = (x) => {
+    row.classList.toggle('edited', x.edited);
+    ta?.setAttribute('aria-invalid', String(!!x.err));
+    const [kind, label] = x.gone ? ['rv', 's.tr.b.gone'] : x.stale ? ['rv', 's.tr.b.englishChanged'] : x.shippedChanged ? ['rv', 's.tr.b.shippedChanged'] : x.nowShipped ? ['rv', 's.tr.b.nowShipped']
+      : x.o ? ['ov', 's.tr.b.yours'] : x.missing ? ['en', 's.tr.f.missing'] : x.same ? ['', 's.tr.f.same'] : [];
+    meta.replaceChildren(...[label ? h('span', { class: 'tr-badge ' + kind }, t(label)) : null, x.edited ? h('span', { class: 'tr-unsaved' }, t('s.tr.notSaved')) : null].filter(Boolean));
+    meta.hidden = !meta.childNodes.length;
+    was.replaceChildren(...(x.stale ? [h('div', { class: 'tr-was' }, h('b', {}, t('s.tr.englishWas')), t('s.tr.was'), ' ', h('s', {}, x.o.source))] : []));
+    const acts = h('div', { class: 'tr-acts' });
+    if (!ta && !x.html && !x.gone) acts.append(act(t('s.tr.correct'), 'correct', () => tr.open.add(x.key)));
+    if (x.stale || x.shippedChanged) acts.append(act(t('s.tr.keep'), 'keep', () => trKeep(x.key)));
+    if (x.o) acts.append(act(x.nowShipped || x.gone ? t('s.tr.remove') : x.shippedChanged ? t('s.tr.useNew') : t('s.tr.reset'), 'reset', () => trSet(x.key, '')));
+    if (x.edited) acts.append(act(t('s.tr.undo'), 'undo', () => trUndo(x.key)));
+    if (!x.html) for (const [v] of x.others.slice(0, 2)) acts.append(act(t('s.tr.use', { text: v.length > 40 ? v.slice(0, 40) + '…' : v }), 'use', () => trSet(x.key, v)));
+    below.replaceChildren(...[
+      x.err ? h('div', { class: 'tr-err', role: 'alert' }, x.err) : null,
+      x.html ? h('div', { class: 'tr-ship' }, t('s.tr.htmlOnly')) : null,
+      x.o && !x.shippedChanged && !x.nowShipped && !x.gone ? h('div', { class: 'tr-ship tr-src' }, t('s.tr.shippedLine'), ' ', trMarked(x.shippedOwn ?? x.en)) : null,
+      x.shippedChanged ? h('div', { class: 'tr-was tr-src' }, h('b', {}, t('s.tr.shippedWas')), t('s.tr.was'), ' ', h('s', {}, x.o.shipped ?? x.o.source), h('br'),
+        t('s.tr.now'), ' ', trMarked(x.shippedOwn ?? x.en)) : null,
+      x.nowShipped ? h('div', { class: 'tr-incon' }, t('s.tr.nowShippedHint')) : null,
+      x.inconsistent ? h('div', { class: 'tr-incon' }, t('s.tr.alsoTranslated', { en: x.en }), ' ',
+        ...x.others.flatMap(([v, c], i) => [i ? ', ' : '', h('q', {}, v), c > 1 ? ` (${c}×)` : ''])) : null,
+      acts].filter(Boolean));
+  };
+  if (ta) {
+    ta.value = r.text;
+    // the field grows with its text, so a long hint is read whole
+    const fit = () => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
+    // typing keeps the row where it is, even when it leaves the filter shown; the buttons draw the list again
+    ta.addEventListener('input', () => {
+      trSet(r.key, ta.value); fit();
+      const all = trAll();
+      paint(all.find((x) => x.key === r.key)); trDrawStats(all);
+    });
+    requestAnimationFrame(fit);
+  }
+  paint(r);
+  return row;
+}
+
+function trDrawList() {
+  trUi.langSel.value = tr.lang;
+  const all = trAll();
+  trDrawStats(all);
+  const list = trRows(all);
+  const shown = list.slice(0, tr.shown);
+  const lang = trI18n().LANGUAGES.find((l) => l.code === tr.lang);
+  trUi.list.replaceChildren(
+    h('div', { class: 'tr-head' }, h('span', {}, t('s.tr.colEnglish')), h('span', {}, lang?.nativeName || tr.lang)),
+    ...(shown.length ? shown.map(trRow) : [h('p', { class: 'hint', style: { padding: '18px 14px', margin: 0 } }, t('s.tr.noMatch'))]),
+    ...(list.length > shown.length ? [h('div', { class: 'tr-more' }, h('button', { class: 'btn sm', type: 'button', onclick: () => { tr.shown += TR_PAGE * 2; trDrawList(); } },
+      t('s.tr.more', { n: Math.min(TR_PAGE * 2, list.length - shown.length) })))] : []));
+  trUi.count.textContent = list.length ? t('s.tr.countShown', { shown: shown.length.toLocaleString(), total: list.length.toLocaleString() }) : '';
+}
+
 $('save').onclick = save;
 // one step in the pictures' queue: a picture chosen while it waits is uploaded after it, never halfway through
-$('revert').onclick = () => !phoneActionPending && queuePicture(() => { cfg = JSON.parse(saved); forgetDeckPics(); renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); bindForm(); changed(); return restorePictures(); });
+$('revert').onclick = () => !phoneActionPending && queuePicture(() => { cfg = JSON.parse(saved); forgetDeckPics(); renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); renderTranslations(); bindForm(); changed(); return restorePictures(); });
 // With two or more phones connected, the arrow next to Open on phone lists them (#1320). The ticks last until the page
 // is reloaded and are never saved: nothing ticked opens on every phone, as before.
 let openPhoneIds = new Set();
@@ -8685,13 +9442,17 @@ function renderUpdate(u) {
   $('updRepo').textContent = cfg.updates?.repo || 'ersinkoc/phonebox';
   const line = (k, v) => [h('dt', {}, k), h('dd', {}, v)];
   $('updInfo').replaceChildren(
-    ...line(t('s.adv.agent'), s.agentVersion + (s.agentUpdate ? ` → ${s.latest}` : ' ' + t('s.adv.upToDate')) + (u.installed ? '' : ' · ' + t('s.adv.notInstalledCopy'))),
+    ...line(t('s.adv.agent'), s.agentVersion + (s.agentUpdate ? ` → ${s.latest}` : ' ' + t('s.adv.upToDate')) + (u.installed || u.managedBy ? '' : ' · ' + t('s.adv.notInstalledCopy'))),
     ...line(t('s.adv.phoneApp'), s.appVersion ? s.appVersion + (s.appUpdate ? ` → ${s.latest} ` + t('s.adv.needsUsb') : ' ' + t('s.adv.upToDate')) : t('s.adv.notSeenYet')),
     ...line(t('s.adv.latestRelease'), s.latest ? s.latest : '—'),
     ...line(t('s.adv.lastCheck'), s.lastCheck ? new Date(s.lastCheck).toLocaleString() : t('s.adv.notYet')));
   // a copy outside the installed folder never updates itself (the line above says so): no button that does nothing (#497)
   const agentUpdate = s.agentUpdate && u.installed;
   $('updApply').hidden = !(agentUpdate || s.appUpdate);
+  // a package manager updates a packaged agent (#1934): say so where the button would be
+  const managedUpdate = !!(s.agentUpdate && u.managedBy);
+  $('updManaged').hidden = !managedUpdate;
+  $('updManaged').textContent = managedUpdate ? t('s.upd.packaged', { v: s.latest }) : '';
   // the same update, in the header: it is the one thing on this page that changes the agent itself
   const top = $('updTop'), busy = !!s.state && s.state !== 'idle' && s.state !== 'checking';
   top.hidden = !(agentUpdate || s.appUpdate);
@@ -9464,7 +10225,7 @@ $('applyJson').onclick = () => {
     fillDefaults();
     $('jsonErr').textContent = '';
     forgetDeckPics();
-    renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); bindForm(); changed(); toast(t('s.jsonLoaded'));
+    renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); renderTranslations(); bindForm(); changed(); toast(t('s.jsonLoaded'));
   }
   catch (e) { $('jsonErr').textContent = e instanceof SyntaxError ? tc('Invalid settings JSON.') : e.message; }
 };
@@ -9671,7 +10432,7 @@ async function guideShowOnPhone() {
 
 function guideStateKey() {
   const i = guideInfo || {};
-  return JSON.stringify([guideWay, guideAsk, guideBusy, guideMessage, guideSavedPage, i.connected, i.via, i.devices?.length, i.unauthorized?.length, i.usbProblem,
+  return JSON.stringify([guideWay, guideAsk, guideBusy, guideMessage, guideSavedPage, i.connected, i.via, i.devices?.length, i.unauthorized?.length, i.untrusted?.length, i.usbProblem,
     i.appMissing?.length, guidePhoneName(), lanInfo && [lanInfo.configured, lanInfo.active, lanInfo.restartNeeded], guideOffersLooks(), guideLookState()?.look,
     cfg?.weather?.city, cfg?.pages?.length]);
 }
@@ -9699,12 +10460,17 @@ function renderGuide(force = false) {
   else {
     connect = [h('div', { class: 'seg', role: 'group', 'aria-label': t('s.guide.step1') }, way('usb', 's.guide.usb'), way('wifi', 's.guide.wifi'))];
     if (guideWay === 'usb') {
+      const untrusted = (info.untrusted || []).filter((e) => e && e.serial);
       const state = info.unauthorized?.length ? ['warn', t('s.guide.usbAllow')]
+        : untrusted.length ? ['warn', t('s.conn.untrustedBanner', { phone: untrustedLabel(untrusted[0]) })]
         : info.appMissing?.length ? ['warn', t('s.guide.appMissing')]
         : info.devices?.length ? ['', t('s.guide.usbSeen')] : ['', t('s.guide.usbNone')];
       connect.push(h('p', { class: 'guide-state ' + state[0], id: 'guideState', role: 'status' }, state[1]));
       if (info.usbProblem) connect.push(h('p', { class: 'guide-state warn' }, info.usbProblem));
-      if (info.appMissing?.length && !info.unauthorized?.length) {
+      if (untrusted.length && !info.unauthorized?.length) {
+        connect.push(h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary sm', id: 'guideTrust',
+          onclick: (ev) => usbTrustAction(untrusted[0].serial, true, ev.currentTarget) }, t('s.conn.trust'))));
+      } else if (info.appMissing?.length && !info.unauthorized?.length) {
         connect.push(h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary sm', id: 'guideInstall', onclick: () => {
           $('installApp').click(); guideMessage = { installing: true }; renderGuide(true);
         } }, t('s.conn.installApp')), guideMessage.installing ? h('span', { class: 'hint' }, t('s.guide.installing')) : null));

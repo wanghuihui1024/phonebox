@@ -3,15 +3,16 @@ const { test, expect } = require('@playwright/test');
 // #613: without a full audio backend (macOS, or Linux without pactl) the agent reports only the system output
 // (PortableDeckNative: no sessions, no inputs, one output that cannot be switched; the demo answers the same for
 // __demoOs). The deck widgets that need more say so instead of an empty list. With pactl (__demoPulse) Linux reports
-// every device and application stream, and the widgets work as on Windows.
-async function show(page, type, os, pulse = false) {
+// every device and application stream, and the widgets work as on Windows. macOS lists every device through Core
+// Audio (MacDeckAudio) but no application streams and no per-channel volume.
+async function show(page, type, os, pulse = false, options = {}) {
   await page.addInitScript(([os, pulse]) => { window.__demoOs = os; window.__demoPulse = pulse; }, [os, pulse]);
   await page.goto('/panel/style.css');
-  await page.evaluate((type) => {
+  await page.evaluate(([type, options]) => {
     localStorage.clear();
     localStorage.setItem('pb-demo-config', JSON.stringify({ night: { enabled: false }, shortcuts: [],
-      pages: [{ id: 'controls', title: 'Controls', widgets: [{ id: 'control', type, x: 0, y: 0, w: 12, h: 6, options: {} }] }] }));
-  }, type);
+      pages: [{ id: 'controls', title: 'Controls', widgets: [{ id: 'control', type, x: 0, y: 0, w: 12, h: 6, options }] }] }));
+  }, [type, options]);
   await page.goto('/panel/');
 }
 
@@ -66,4 +67,65 @@ test('a mute-only device command keeps a volume set elsewhere on Linux', async (
     return (await (await fetch('/agent/api/controls/state')).json()).audio.devices[0];
   });
   expect(after).toMatchObject({ volume: 23, muted: true });
+});
+
+// macOS: Core Audio lists every output and microphone, so switching devices and the microphone work as on Windows
+for (const [type, control] of [
+  ['audio-outputs', (page) => page.getByRole('button', { name: 'Headphones', exact: true })],
+  ['audio-devices', (page) => page.getByRole('button', { name: 'Headphones', exact: true })],
+  ['push-to-talk', (page) => page.getByRole('button', { name: 'Hold to talk' })],
+]) {
+  test(`${type} keeps its controls on macOS`, async ({ page }) => {
+    await show(page, type, 'macos');
+    await expect(control(page)).toBeVisible();
+    await expect(control(page)).toBeEnabled();
+    await expect(page.getByText(/only on Windows for now/)).toHaveCount(0);
+  });
+}
+
+test('an output picked on macOS becomes the default', async ({ page }) => {
+  await show(page, 'audio-outputs', 'macos');
+  await page.getByRole('button', { name: 'Headphones', exact: true }).click();
+  await expect.poll(() => page.evaluate(async () =>
+    (await (await fetch('/agent/api/controls/state')).json()).audio.devices.find((d) => d.id === 'headphones').default)).toBe(true);
+});
+
+// what macOS does not list keeps its own message instead of an empty "No matching audio devices"
+for (const [type, text] of [
+  ['audio-mixer', 'Per-app volume is only on Windows for now'],
+  ['audio-balance', 'Balance is only on Windows for now'],
+]) {
+  test(`${type} says it is Windows-only on macOS`, async ({ page }) => {
+    await show(page, type, 'macos');
+    await expect(page.getByText(text, { exact: true })).toBeVisible();
+    await expect(page.getByText('No matching audio devices', { exact: true })).toHaveCount(0);
+  });
+}
+
+// before macOS listed every device, its only device was "default" (the system output): a widget saved with it follows
+// the default output instead of finding nothing
+test('a device-volume widget saved with the old system output follows the default output on macOS', async ({ page }) => {
+  await show(page, 'device-volume', 'macos', false, { device: 'default' });
+  await expect(page.getByRole('slider', { name: 'Desk speakers volume', exact: true })).toBeVisible();
+  await expect(page.getByText('No matching audio devices', { exact: true })).toHaveCount(0);
+});
+
+// a monitor's speakers have no volume macOS can set: listed, with the slider and mute off and the reason shown
+test('a device without a volume says it is unavailable on macOS', async ({ page }) => {
+  await show(page, 'device-volume', 'macos');
+  const slider = page.getByRole('slider', { name: 'Desk display volume', exact: true });
+  await expect(slider).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Mute Desk display' })).toBeDisabled();
+  await expect(page.locator('.deck-channel', { hasText: 'Desk display' }).getByText('Unavailable', { exact: true })).toBeVisible();
+  // the controllable devices keep their numbers
+  await expect(page.getByRole('slider', { name: 'Desk speakers volume', exact: true })).toBeEnabled();
+});
+
+// ...but it can still be the default output
+test('a device without a volume can be made the default output on macOS', async ({ page }) => {
+  await show(page, 'audio-outputs', 'macos');
+  await page.getByRole('button', { name: 'Desk display', exact: true }).click();
+  await expect.poll(() => page.evaluate(async () =>
+    (await (await fetch('/agent/api/controls/state')).json()).audio.devices.find((d) => d.id === 'display-audio').default)).toBe(true);
+  await expect(page.getByText('Device unavailable')).toHaveCount(0);
 });

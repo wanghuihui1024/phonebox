@@ -1320,7 +1320,7 @@
       "s.display.widgetFill": "Widget arka plan dolgusu",
       's.phoneMic.title': 'Telefon mikrofonu',
       's.phoneMic.enable': 'Telefonun mikrofonunu bilgisayar mikrofonu olarak kullan',
-      's.phoneMic.hint': 'Telefonun mikrofonu VB-CABLE gibi sanal bir kabloya çalınır; uygulamalar kablonun diğer ucunu (CABLE Output) mikrofon olarak seçer. Kur, kabloyu denetler, eksikse scrcpy-server 5.0.1\'i GitHub\'dan indirir ve mikrofonu açar. Telefon USB ile bağlı olmalı. Diğer seçenekler: Gelişmiş › JSON (phoneMic).',
+      's.phoneMic.hint': 'Telefonun mikrofon sesi VB-CABLE gibi sanal bir kabloya aktarılır; uygulamalar kablonun diğer ucunu (CABLE Output) mikrofon olarak seçer. Kur, kabloyu denetler, eksikse scrcpy-server 5.0.1\'i GitHub\'dan indirir ve mikrofonu açar. Telefon USB ile bağlı olmalı. Diğer seçenekler: Gelişmiş › JSON (phoneMic).',
       's.phoneMic.setup': 'Kur',
       's.phoneMic.settingUp': 'Kuruluyor…',
       's.phoneMic.saveFirst': 'Önce diğer değişikliklerinizi kaydedin ya da geri alın, sonra Kur\'a basın.',
@@ -1340,11 +1340,11 @@
       'panel.stay': 'Kal',
       'panel.goNow': 'Şimdi git',
       'panel.nobodyAround': 'Kimse yok',
-      'panel.done': 'Tamamlandı',
+      'panel.done': 'Bitti',
       'panel.pageSwitch': 'Sayfa geçişi',
       'panel.switchingTo': '{target} sayfasına geçiliyor',
       'panel.backTo': '{target} sayfasına dönülüyor',
-      'panel.moreWaiting': '{n} kişi daha bekliyor',
+      'panel.moreWaiting': '{n} istek daha bekliyor',
       'panel.pagePause': 'Sayfa geçişini duraklat',
       'panel.pagePaused': 'Sayfa geçişi duraklatıldı (devam için dokunun)',
       'panel.pagePausedWait': 'sayfa duraklatıldı',
@@ -1513,7 +1513,7 @@
       's.feeds.add': '＋ Akış ekle',
       's.feeds.hint': 'Haber akışları widget\'ı için RSS veya Atom akışları. Bu bilgisayar her birini en fazla 15 dakikada bir, yalnızca bir sayfada Haber akışları widget\'ı varken çeker; adresler burada kalır.',
       's.camera.title': 'Kameralar',
-      's.camera.hint': 'Kamera widget\'ı için IP kameralar: bir ad ve kameranın RTSP adresi (rtsp://kullanıcı:parola@adres:554/…, kılavuzunda ya da uygulamasında yazar). Bu bilgisayar bir kamerayı yalnızca bir Kamera widget\'ı onu gösterirken ffmpeg ile çeker ve telefona saniyede birkaç görüntü gönderir. Adresler bu bilgisayarda kalır, ancak bir kamera çalışırken işlem listesinde görünür.',
+      's.camera.hint': 'Kamera widget\'ı için IP kameralar: bir ad ve kameranın RTSP adresi (rtsp://kullanıcı:parola@adres:554/…, kılavuzunda ya da uygulamasında yazar). Bu bilgisayar bir kamerayı yalnızca bir Kamera widget\'ı onu gösterirken ffmpeg ile çeker ve telefona saniyede birkaç görüntü gönderir (her kameranın yanında ayarlanır). Adresler bu bilgisayarda kalır, ancak bir kamera çalışırken işlem listesinde görünür.',
       's.camera.add': '＋ Kamera ekle',
       's.camera.ffmpeg': 'ffmpeg (tam yol; boş = PATH içinde ara)',
       's.camera.name': 'Ad, örn. Ön kapı',
@@ -1566,12 +1566,12 @@
       'w.discord.soundsJoin': 'Ses çalmak için bir ses kanalına katılın',
       'w.discord.soundsNone': 'Burada çalınacak ses yok',
       'w.discord.soundsUnavailable': 'Discord\'un ses panosu kullanılamıyor',
-      'w.discord.soundsControl': 'Ses çalmak için bileşenin Kontrol seçeneğini açın',
+      'w.discord.soundsControl': 'Ses çalmak için widget\'ın Kontrol seçeneğini açın',
       'w.discord.addWidget': 'Bir sayfaya Discord widget\'ı ekle',
       'w.discord.openInDiscord': 'Discord\'da aç',
       'w.discord.noMessages': 'Henüz mesaj yok',
       'w.discord.turnOn': 'Discord\'u Ayarlar › Genel bölümünden açın',
-      'w.discord.failed': 'Discord bunu yapmadı',
+      'w.discord.failed': 'Discord isteği yerine getirmedi',
       'w.discord.otherServer': 'Diğer',
       'w.discord.channel': '{n} kanal',
       'w.discord.channels': '{n} kanal',
@@ -1583,9 +1583,9 @@
       's.discord.allowControl': 'Kısayolların ve özel widget\'ların Discord\'u Discord widget\'ı olmadan kontrol etmesine izin ver',
       's.discord.allowControlHint': 'Ajanın /api/discord eylemleri için: sessize alma, sağırlaştırma, giriş modu, ayrılma ve katılma. Kapalı: yalnızca etkin bir sayfada Kontrol\'ü açık bir Discord widget\'ı varken çalışırlar. Açık: widget olmadan da çalışırlar. Her iki durumda da yalnızca widget değil, ajanı çağırabilen her şey bunları kullanabilir: eşleştirilmiş telefon (USB veya Wi-Fi) ve bu bilgisayardaki programlar.',
       's.discord.screenShare': 'Discord ekran paylaşımını telefondan başlat ve durdur',
-      's.discord.screenShareHint': 'Discord\'dan ekran paylaşımı başlatma izni ister, bu yüzden Discord PhoneBox\'ı bir kez daha onaylamanızı ister. Paylaşım görünümü telefonda açıkken PhoneBox bu bilgisayarda penceresi olan uygulamaları listeler (yalnızca adları). Neyi doğrudan paylaşabileceğine Discord karar verir; diğerleri için bilgisayardaki seçicisini kullanın. Kontrol\'ü açık bir Discord widget\'ı de gerekir.',
+      's.discord.screenShareHint': 'Discord\'dan ekran paylaşımı başlatma izni ister, bu yüzden Discord PhoneBox\'ı bir kez daha onaylamanızı ister. Paylaşım görünümü telefonda açıkken PhoneBox bu bilgisayarda penceresi olan uygulamaları listeler (yalnızca adları). Neyi doğrudan paylaşabileceğine Discord karar verir; diğerleri için bilgisayardaki seçicisini kullanın. Kontrol\'ü açık bir Discord widget\'ı da gerekir.',
       's.discord.chat': 'Discord sohbetini ve yeni mesaj noktalarını telefonda göster (salt okunur)',
-      's.discord.chatHint': 'Discord widget\'ında açtığınız kanalların — ve ekranda Discord hızlı görünüm widget\'ı varken seçili sohbetin ya da aktif ses kanalı veya aramanızın — metnini telefona gönderir. Discord\'dan mesajları okuma izni ister, bu yüzden Discord PhoneBox\'ı bir kez daha onaylamanızı ister. Metin yalnızca bellekte kalır (asla dosyada ya da günlükte değil) ve Discord bağlantısı kesildiğinde ya da bu kapatıldığında silinir. Reddederseniz yalnızca sohbet kapalı kalır.',
+      's.discord.chatHint': 'Discord widget\'ında açtığınız kanalların — ve ekranda Discord hızlı bakış widget\'ı varken seçili sohbetin ya da aktif ses kanalı veya aramanızın — metnini telefona gönderir. Discord\'dan mesajları okuma izni ister, bu yüzden Discord PhoneBox\'ı bir kez daha onaylamanızı ister. Metin yalnızca bellekte kalır (asla dosyada ya da günlükte değil) ve Discord bağlantısı kesildiğinde ya da bu kapatıldığında silinir. Reddederseniz yalnızca sohbet kapalı kalır.',
       'w.steam.turnOn': 'Steam\'i Ayarlar › Genel bölümünden bağlayın',
       'w.steam.stale': 'Steam yenilenemedi; eski veriler gösteriliyor',
       'w.steam.onlineCount': '{online} çevrimiçi · {total} arkadaş',
@@ -1832,7 +1832,7 @@
       's.display.finishToastSec': 'Bitti mesajı ne kadar kalsın (saniye)',
       's.display.finishToastSec.tap': 'Dokunulana kadar',
       's.r.sound': 'Ses',
-      's.r.soundHint': 'Görünüm ayarlarında bildirim sesi kapalı olsa bile ses çalar',
+      's.r.soundHint': 'Ekran ayarlarında bildirim sesi kapalı olsa bile ses çalar',
       's.display.finishSoundVolume': 'Ses seviyesi (telefonun medya ses seviyesinin %\'si)',
       's.display.volumeKeys': 'Telefonun ses tuşları sayfa değiştirsin',
       's.display.autoBrightness': 'Parlaklık ortamı izlesin (ışık sensörü)',
@@ -11805,7 +11805,7 @@
       's.appearance.global': 'Genel görünüm',
       's.appearance.showPreview': 'Canlı görünüm önizlemesini göster',
       's.appearance.hidePreview': 'Canlı görünüm önizlemesini gizle',
-      's.appearance.reset': 'Miras alınan görünüme sıfırla',
+      's.appearance.reset': 'Devralınan görünüme sıfırla',
     },
     de: {
       'w.stackEmpty': 'Smart Stack: keine aktiven Widgets',
@@ -15987,7 +15987,7 @@
   // Home Assistant voice, Tap to talk: only these new keys and catalog texts are added.
   const HA_VOICE_STRINGS = {
     en: ['Tap to talk to Home Assistant', 'Home Assistant did not provide a spoken reply', 'That was too long. Speak it in shorter parts', 'Update the PhoneBox app to use Home Assistant voice', 'The Home Assistant voice widget is not enabled', 'Nothing was recognized', 'Set up Home Assistant in Settings › General', 'Home Assistant returned too much text', 'Home Assistant did not answer in time', 'Home Assistant returned an unreadable answer', 'Home Assistant did not answer'],
-    tr: ['Home Assistant ile konuşmak için dokunun', 'Home Assistant konuşulan bir yanıt vermedi', 'Bu çok uzun oldu. Daha kısa bölümler halinde konuşun', 'Home Assistant sesli komutunu kullanmak için PhoneBox uygulamasını güncelleyin', 'Home Assistant sesli widget’ı etkin değil', 'Hiçbir şey algılanmadı', 'Ayarlar > Genel bölümünden Home Assistant’ı kurun', 'Home Assistant çok fazla metin döndürdü', 'Home Assistant zamanında yanıt vermedi', 'Home Assistant okunamayan bir yanıt döndürdü', 'Home Assistant yanıt vermedi'],
+    tr: ['Home Assistant ile konuşmak için dokunun', 'Home Assistant sesli bir yanıt vermedi', 'Bu çok uzun oldu. Daha kısa bölümler halinde konuşun', 'Home Assistant sesli komutunu kullanmak için PhoneBox uygulamasını güncelleyin', 'Home Assistant sesli widget’ı etkin değil', 'Hiçbir şey algılanmadı', 'Ayarlar › Genel bölümünden Home Assistant’ı kurun', 'Home Assistant çok fazla metin döndürdü', 'Home Assistant zamanında yanıt vermedi', 'Home Assistant okunamayan bir yanıt döndürdü', 'Home Assistant yanıt vermedi'],
     de: ['Tippen, um mit Home Assistant zu sprechen', 'Home Assistant hat keine gesprochene Antwort gegeben', 'Das war zu lang. Sprich in kürzeren Abschnitten', 'Aktualisieren Sie PhoneBox, um die Home Assistant-Sprachsteuerung zu verwenden', 'Das Sprach-Widget für Home Assistant ist nicht aktiviert', 'Es wurde nichts erkannt', 'Richten Sie Home Assistant unter Einstellungen › Allgemein ein', 'Home Assistant hat zu viel Text zurückgegeben', 'Home Assistant hat nicht rechtzeitig geantwortet', 'Home Assistant hat eine unlesbare Antwort zurückgegeben', 'Home Assistant hat nicht geantwortet'],
     fr: ['Touchez pour parler à Home Assistant', 'Home Assistant n’a fourni aucune réponse parlée', 'C’était trop long. Parlez en plusieurs parties plus courtes', 'Mettez à jour PhoneBox pour utiliser la voix de Home Assistant', 'Le widget vocal Home Assistant n’est pas activé', 'Rien n’a été reconnu', 'Configurez Home Assistant dans Réglages › Général', 'Home Assistant a renvoyé trop de texte', 'Home Assistant n’a pas répondu à temps', 'Home Assistant a renvoyé une réponse illisible', 'Home Assistant n’a pas répondu'],
     es: ['Toca para hablar con Home Assistant', 'Home Assistant no proporcionó una respuesta hablada', 'Eso fue demasiado largo. Habla en partes más cortas', 'Actualiza PhoneBox para usar la voz de Home Assistant', 'El widget de voz de Home Assistant no está activado', 'No se reconoció nada', 'Configura Home Assistant en Ajustes › General', 'Home Assistant devolvió demasiado texto', 'Home Assistant no respondió a tiempo', 'Home Assistant devolvió una respuesta ilegible', 'Home Assistant no respondió'],
@@ -16018,7 +16018,7 @@
 
   const HA_VOICE_CONTROL_OFF = {
     en: 'Turn on “Allow voice requests to Home Assistant from the phone” in this widget’s settings',
-    tr: 'Bu widget’ın ayarlarında “Telefon üzerinden Home Assistant’a sesli istek gönderme izni ver” seçeneğini açın',
+    tr: 'Bu widget’ın ayarlarında “Telefon üzerinden Home Assistant’a sesli istek gönderilmesine izin ver” seçeneğini açın',
     de: 'Schalte „Sprachanfragen vom Telefon an Home Assistant erlauben“ in den Einstellungen dieses Widgets ein',
     fr: 'Activez « Autoriser les requêtes vocales vers Home Assistant depuis le téléphone » dans les réglages de ce widget',
     es: 'Activa «Permitir solicitudes de voz a Home Assistant desde el teléfono» en los ajustes de este widget',
@@ -16048,7 +16048,7 @@
 
   const HA_SETTINGS_STRINGS = {
     en: ['To process voice commands, configure an <b>Assistant</b> in Home Assistant. Without this setup, the widget can receive commands but cannot interpret or execute the requested actions.', 'Set up Home Assistant Assist', 'Checking…', 'Could not check', 'For the <b>Home Assistant</b> widget. Create a token in Home Assistant › your profile › Security › <i>Long-lived access tokens</i>. The token stays on this computer; the phone only sees the entities its widgets list. (Home Assistant can also push values and notifications to the panel, see Webhooks.)'],
-    tr: ['Sesli komutları işlemek için Home Assistant\'ta bir <b>Assistant</b> yapılandırın. Bu kurulum olmadan widget komutları alabilir ancak yorumlayamaz veya istenen işlemleri gerçekleştiremez.', 'Home Assistant Assist’i kur', 'Kontrol ediliyor…', 'Kontrol edilemedi', '<b>Home Assistant</b> widget\'ı için. Home Assistant › profiliniz › Güvenlik › <i>Uzun ömürlü erişim belirteçleri</i> bölümünden bir belirteç oluşturun. Belirteç bu bilgisayarda kalır; telefon yalnızca widget\'ların listelediği varlıkları görür. (Home Assistant ayrıca değerleri ve bildirimleri panoya gönderebilir, Webhooks bölümüne bakın.)'],
+    tr: ['Sesli komutları işlemek için Home Assistant\'ta bir <b>Assistant</b> yapılandırın. Bu kurulum olmadan widget komutları alabilir ancak yorumlayamaz veya istenen işlemleri gerçekleştiremez.', 'Home Assistant Assist’i kur', 'Kontrol ediliyor…', 'Kontrol edilemedi', '<b>Home Assistant</b> widget\'ı için. Home Assistant › profiliniz › Güvenlik › <i>Uzun ömürlü erişim belirteçleri</i> bölümünde bir belirteç oluşturun. Belirteç bu bilgisayarda kalır; telefon yalnızca widget\'larının listelediği varlıkları görür. (Home Assistant panele değer ve bildirim de gönderebilir, bkz. Webhook\'lar.)'],
     de: ['Um Sprachbefehle zu verarbeiten, richten Sie einen <b>Assistant</b> in Home Assistant ein. Ohne diese Einrichtung kann das Widget Befehle empfangen, sie aber nicht verstehen oder die angeforderten Aktionen ausführen.', 'Home Assistant Assist einrichten', 'Wird geprüft…', 'Prüfung fehlgeschlagen', 'Für das <b>Home Assistant</b>-Widget. Erstellen Sie ein Token in Home Assistant › Ihr Profil › Sicherheit › <i>Langfristige Zugriffstoken</i>. Das Token bleibt auf diesem Computer; das Telefon sieht nur die Entitäten, die seine Widgets auflisten. (Home Assistant kann Werte und Benachrichtigungen auch an das Panel senden; siehe Webhooks.)'],
     fr: ['Pour traiter les commandes vocales, configurez un <b>Assistant</b> dans Home Assistant. Sans cette configuration, le widget peut recevoir les commandes, mais ne peut ni les interpréter ni effectuer les actions demandées.', 'Configurer Home Assistant Assist', 'Vérification…', 'Impossible de vérifier', 'Pour le widget <b>Home Assistant</b>. Créez un jeton dans Home Assistant › votre profil › Sécurité › <i>Jetons d’accès longue durée</i>. Le jeton reste sur cet ordinateur ; le téléphone ne voit que les entités listées par ses widgets. (Home Assistant peut aussi envoyer des valeurs et notifications au panneau, voir Webhooks.)'],
     es: ['Para procesar comandos de voz, configura un <b>Assistant</b> en Home Assistant. Sin esta configuración, el widget puede recibir los comandos, pero no podrá interpretarlos ni ejecutar las acciones solicitadas.', 'Configurar Home Assistant Assist', 'Comprobando…', 'No se pudo comprobar', 'Para el widget de <b>Home Assistant</b>. Crea un token en Home Assistant › tu perfil › Seguridad › <i>Tokens de acceso de larga duración</i>. El token permanece en este ordenador; el teléfono solo ve las entidades que muestran sus widgets. (Home Assistant también puede enviar valores y notificaciones al panel; consulta Webhooks.)'],
@@ -16079,7 +16079,7 @@
 
   const HA_VOICE_CATALOG = {
     en: ['Home Assistant voice', 'Tap to speak freely to this user\'s Home Assistant and show its spoken reply.', 'Title', 'Language (e.g. en-US; blank = the phone\'s)', 'Recognize on the phone only (Android 12+, with its offline language)', 'Speak the Home Assistant response on the phone'],
-    tr: ['Home Assistant sesi', 'Bu kullanıcının Home Assistant\'ına serbestçe konuşup yanıtını ekranda gösterin.', 'Başlık', 'Dil (ör. en-US; boş = telefonun dili)', 'Yalnızca telefonda tanı (Android 12+, çevrimdışı dil ile)', 'Home Assistant yanıtını telefonda söyle'],
+    tr: ['Home Assistant sesi', 'Bu kullanıcının Home Assistant\'ına serbestçe konuşup yanıtını ekranda gösterin.', 'Başlık', 'Dil (ör. en-US; boş = telefonun dili)', 'Yalnızca telefonda tanı (Android 12+, çevrimdışı dil ile)', 'Home Assistant yanıtını telefonda seslendir'],
     de: ['Home Assistant-Stimme', 'Tippen Sie, um frei mit diesem Home Assistant zu sprechen und die Antwort anzuzeigen.', 'Titel', 'Sprache (z. B. en-US; leer = Sprache des Telefons)', 'Nur auf dem Telefon erkennen (Android 12+, mit Offline-Sprache)', 'Antwort von Home Assistant auf dem Telefon sprechen'],
     fr: ['Voix Home Assistant', 'Touchez pour parler librement à Home Assistant et afficher sa réponse.', 'Titre', 'Langue (ex. en-US; vide = langue du téléphone)', 'Reconnaître uniquement sur le téléphone (Android 12+, avec langue hors ligne)', 'Lire la réponse de Home Assistant sur le téléphone'],
     es: ['Voz de Home Assistant', 'Toca para hablar libremente con el Home Assistant de este usuario y mostrar su respuesta hablada.', 'Título', 'Idioma (p. ej. en-US; vacío = idioma del teléfono)', 'Reconocer solo en el teléfono (Android 12+, con idioma sin conexión)', 'Hablar la respuesta de Home Assistant en el teléfono'],
@@ -16833,6 +16833,46 @@
   for (const [lang, label] of Object.entries(WORKBUDDY_HISTORY_LABEL)) {
     CATALOG[lang] = { ...CATALOG[lang], 'WorkBuddy history': label };
   }
+  // The edition filter and the badge it badges with (Step 3, #1979): the sessions
+  // widget's three filter buttons and the Global edition's row badge. Labels follow
+  // the official product names — "China Edition" / "Global Edition". The filter
+  // appears only where both editions run, but every language carries the words.
+  // Written into PANEL beside the exchange panel entries, so tp() finds them.
+  const WORKBUDDY_EDITION_PANEL = {
+    en: ['All', 'China Edition', 'Global Edition'],
+    tr: ['Tümü', 'China Edition', 'Global Edition'],
+    de: ['Alle', 'China Edition', 'Global Edition'],
+    fr: ['Tout', 'China Edition', 'Global Edition'],
+    es: ['Todos', 'China Edition', 'Global Edition'],
+    it: ['Tutti', 'China Edition', 'Global Edition'],
+    pt: ['Todos', 'China Edition', 'Global Edition'],
+    'pt-BR': ['Todos', 'China Edition', 'Global Edition'],
+    ro: ['Toate', 'China Edition', 'Global Edition'],
+    nl: ['Alles', 'China Edition', 'Global Edition'],
+    pl: ['Wszystko', 'China Edition', 'Global Edition'],
+    ru: ['Все', 'China Edition', 'Global Edition'],
+    el: ['Όλα', 'China Edition', 'Global Edition'],
+    vi: ['Tất cả', 'China Edition', 'Global Edition'],
+    zh: ['全部', '中国版', '国际版'],
+    ja: ['すべて', 'China Edition', 'Global Edition'],
+    ko: ['전체', 'China Edition', 'Global Edition'],
+    id: ['Semua', 'China Edition', 'Global Edition'],
+    th: ['ทั้งหมด', 'China Edition', 'Global Edition'],
+    uk: ['Усі', 'China Edition', 'Global Edition'],
+    hi: ['सभी', 'China Edition', 'Global Edition'],
+    cs: ['Vše', 'China Edition', 'Global Edition'],
+    ar: ['الكل', 'China Edition', 'Global Edition'],
+    fa: ['همه', 'China Edition', 'Global Edition'],
+    'zh-Hant': ['全部', '中國版', '國際版'],
+  };
+  for (const [lang, [all, cn, global]] of Object.entries(WORKBUDDY_EDITION_PANEL)) {
+    // English is skipped: PANEL has no en table (tp() falls back to the literal itself),
+    // and creating one here would make the coverage test read a three-key en table as
+    // an incomplete dictionary.
+    if (lang === 'en') continue;
+    if (!PANEL[lang]) PANEL[lang] = {};
+    Object.assign(PANEL[lang], { 'All': all, 'China Edition': cn, 'Global Edition': global });
+  }
   const GUBA_CATALOG = {
     "en": {
       "Stock forum": "Stock forum",
@@ -17556,6 +17596,8 @@
   }
   // OpenCode in the widgets' Providers lists (#1613): a product name, the same in every language.
   for (const lang of Object.keys(STRINGS)) CATALOG[lang] = { ...CATALOG[lang], OpenCode: 'OpenCode' };
+  // Kilo in the widgets' Providers lists (#1964): a product name, the same in every language.
+  for (const lang of Object.keys(STRINGS)) CATALOG[lang] = { ...CATALOG[lang], Kilo: 'Kilo' };
 
   // MiniMax quotas: the hint under Settings > AI quotas & CodexBar, and the provider name in the widget catalog
   // (a product name, the same in every language).
@@ -17713,6 +17755,9 @@
 
   let pref = 'auto';
   let active = 'en';
+  // The user's corrections (Settings › System › Translations), by language and key: dictionary keys as they are, catalog
+  // and panel entries as "tc:" and "tp:" followed by their English text. Only those that pass overrideProblem are kept.
+  let OVERRIDES = {};
 
   try {
     const saved = localStorage.getItem('pb-lang');
@@ -17762,9 +17807,13 @@
   function getPref() { return pref; }
   function getLocale() { return BY_CODE.get(active).locale; }
 
-  function t(key, vars) {
+  function t(key, vars) { return translate(key, vars, true); }
+
+  // own: the user's correction first, if there is one; the shipped text otherwise
+  function translate(key, vars, own) {
     const dict = STRINGS[active] || STRINGS.en;
-    let s = dict[key];
+    let s = own ? overrideOf(key) : undefined;
+    if (s === undefined) s = dict[key];
     if (s === undefined) s = STRINGS.en[key];
     if (s === undefined) return key;
     if (vars) {
@@ -17780,6 +17829,8 @@
    *  English text. The catalog itself has no keys; anything missing stays English. */
   function tc(text) {
     if (!text) return text;
+    const own = overrideOf('tc:' + text);
+    if (own !== undefined) return own;
     const dict = CATALOG[active];
     // own entries only: text such as "constructor" must not pick up Object's inherited members
     if (!dict || !Object.prototype.hasOwnProperty.call(dict, text)) return text;
@@ -17822,10 +17873,74 @@
   /** Translate a panel literal by its English text (see PANEL); anything missing stays English. */
   function tp(text) {
     if (!text) return text;
+    const own = overrideOf('tp:' + text);
+    if (own !== undefined) return own;
     const dict = PANEL[active];
     // own entries only: text such as "constructor" must not pick up Object's inherited members
     if (!dict || !Object.prototype.hasOwnProperty.call(dict, text)) return text;
     return dict[text];
+  }
+
+  // ---- the user's corrections ------------------------------------------------------------------------------------
+  // A correction is text only, as the agent checks when it saves one (TranslationOverrides.cs): it holds exactly the
+  // placeholders ({n}) of the English text it replaces, in any order, and nothing that could open markup, and a text
+  // whose English holds a tag cannot be corrected. Checked again here against the English this bundle ships, which a
+  // hand-edited config.json cannot change: a correction that fails shows the shipped text instead.
+  const OVERRIDE_MAX = 1500; // TranslationOverrides.MaxText
+  const PLACEHOLDER = /\{\w+\}/g;
+  const TAG = /<\/?[A-Za-z][^<>]*>/;
+  const opensMarkup = (s) => /<(?:[A-Za-z/!?]|$)/.test(s);
+  const braces = (s) => (s.match(/[{}]/g) || []).length;
+
+  /** The English text a correction's key stands for, or undefined when the key is not one of the interface. */
+  function englishOf(key) {
+    if (typeof key !== 'string') return undefined;
+    if (key.startsWith('tc:') || key.startsWith('tp:')) return key.length > 3 ? key.slice(3) : undefined;
+    return Object.prototype.hasOwnProperty.call(STRINGS.en, key) ? STRINGS.en[key] : undefined;
+  }
+
+  /** Why `text` cannot stand for `english`: null when it can, or { kind, tokens } with kind html (the English holds a
+   *  tag), empty, long, keep (placeholders lost), remove (placeholders added), markup or unclosed. */
+  function overrideProblem(english, text) {
+    if (typeof english !== 'string' || typeof text !== 'string') return { kind: 'empty', tokens: [] };
+    if (TAG.test(english)) return { kind: 'html', tokens: [] };
+    if (!text) return { kind: 'empty', tokens: [] };
+    if (text.length > OVERRIDE_MAX) return { kind: 'long', tokens: [], max: OVERRIDE_MAX };
+    const count = (s) => (s.match(PLACEHOLDER) || []).reduce((m, p) => m.set(p, (m.get(p) || 0) + 1), new Map());
+    const want = count(english), have = count(text);
+    const lost = [...want].filter(([p, n]) => (have.get(p) || 0) < n).map(([p]) => p);
+    if (lost.length) return { kind: 'keep', tokens: lost };
+    const extra = [...have].filter(([p, n]) => (want.get(p) || 0) < n).map(([p]) => p);
+    if (extra.length) return { kind: 'remove', tokens: extra };
+    const rest = text.replace(PLACEHOLDER, '');
+    if (opensMarkup(rest)) return { kind: 'markup', tokens: [] };
+    // a brace of its own would make a placeholder the English text does not have
+    if (braces(rest) > braces(english.replace(PLACEHOLDER, ''))) return { kind: 'unclosed', tokens: [] };
+    return null;
+  }
+
+  /** Use the corrections in `all`: the settings' { lang: { key: { text } } }, or { lang: { key: text } }. Returns true
+   *  when what the active language shows changed. */
+  function setOverrides(all) {
+    const before = JSON.stringify(OVERRIDES[active] || {});
+    const next = {};
+    for (const [lang, map] of Object.entries(all && typeof all === 'object' ? all : {})) {
+      if (lang === 'en' || !BY_CODE.has(lang) || !map || typeof map !== 'object') continue;
+      const kept = {};
+      for (const [key, value] of Object.entries(map)) {
+        const text = typeof value === 'string' ? value : typeof value?.text === 'string' ? value.text : undefined;
+        const english = englishOf(key);
+        if (english !== undefined && text !== undefined && !overrideProblem(english, text)) kept[key] = text;
+      }
+      if (Object.keys(kept).length) next[lang] = kept;
+    }
+    OVERRIDES = next;
+    return JSON.stringify(OVERRIDES[active] || {}) !== before;
+  }
+
+  function overrideOf(key) {
+    const map = OVERRIDES[active];
+    return map && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
   }
 
   function applyDom(root = document) {
@@ -17835,9 +17950,10 @@
     }
     // A paragraph that carries inline <b>, <i>, <code> or a <span id> cannot use data-i18n: textContent would drop the
     // markup. Those elements are marked data-i18n-html and their translation is the original markup (with the English
-    // replaced), so the installed copy is written as HTML. The source is a static file in this bundle, not input.
+    // replaced), so the installed copy is written as HTML. The source is a static file in this bundle, not input: never
+    // the user's correction, which is text only.
     for (const el of root.querySelectorAll('[data-i18n-html]')) {
-      const html = t(el.dataset.i18nHtml);
+      const html = translate(el.dataset.i18nHtml, undefined, false);
       if (html !== el.dataset.i18nHtml) el.innerHTML = html;
     }
     for (const el of root.querySelectorAll('[data-i18n-placeholder]')) {
@@ -17925,5 +18041,8 @@
     tp,
     applyDom,
     populateSelect,
+    setOverrides,
+    overrideProblem,
+    englishOf,
   });
 })();

@@ -13,7 +13,7 @@ namespace PhoneBox.Agent;
 /// (unless Settings › Display › open on connect is off).
 /// </summary>
 public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEndpoint? endpoint = null, UsbLink? usb = null,
-    IHostApplicationLifetime? lifetime = null, AdbAutoConnect? auto = null) : BackgroundService
+    IHostApplicationLifetime? lifetime = null, AdbAutoConnect? auto = null, UsbTrust? trust = null) : BackgroundService
 {
     public const string PanelActivity = "net.oxog.phonebox.deskpanel/.MainActivity";
     private const string HomeAlias = "net.oxog.phonebox.deskpanel/.HomeAlias";
@@ -116,6 +116,24 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
     public string[] AllDevices => _all;
     /// <summary>Attached devices that haven't accepted this computer's adb key yet ("unauthorized"), for the settings page.</summary>
     public string[] Unauthorized => _unauthorized;
+    /// <summary>USB phones attached now that wait for Trust on this computer (see <see cref="UsbTrust"/>).</summary>
+    public string[] Untrusted => trust?.Pending ?? [];
+
+    /// <summary>
+    /// <see cref="Untrusted"/> with the name and model each phone reports, as far as read (the settings page asks for
+    /// <see cref="DeviceEntries"/> first, which reads them). A phone that is not trusted chooses those words itself: they
+    /// are cut short here and the page shows them as text.
+    /// </summary>
+    internal DeviceEntry[] UntrustedEntries()
+    {
+        var pending = Untrusted;
+        if (pending.Length == 0) return [];
+        var names = Names.Snapshot();
+        static string? Cut(string? s) => s is null ? null : s.Length > 64 ? s[..64] : s;
+        return pending.Select(s => names.TryGetValue(s, out var i)
+            ? new DeviceEntry(s, [s], Cut(i.Name), Cut(i.Model), null)
+            : new DeviceEntry(s, [s], null, null, null)).ToArray();
+    }
 
     internal AdbDeviceNames Names { get; init; } = new();
 
@@ -135,7 +153,8 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
     /// "Phone to use" naming a remembered phone's serial number, its USB / Wi-Fi choice and its Wi-Fi connection all count.
     /// For whoever acts on a phone outside the round (installing and updating the app), checked again just before acting.
     /// </summary>
-    public bool UsesDevice(string serial) => Uses(serial, _all, cfg.Get(), _hwView, auto?.Phones ?? []);
+    public bool UsesDevice(string serial) => Uses(serial, _all, cfg.Get(), _hwView, auto?.Phones ?? [])
+        && (trust is null || UsbTrust.IsTrusted(cfg.Get(), serial)); // a USB phone nobody trusted here is not installed to either
 
     internal static bool Uses(string serial, string[] all, AgentConfig settings, IReadOnlyDictionary<string, string> hw,
         IReadOnlyList<RememberedPhone> phones)
@@ -1248,6 +1267,14 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
         var ignored = devices.Where(d => settings.IgnoredDeviceSerials.Contains(d, StringComparer.Ordinal)
             && (_setHere.ContainsKey(d) || _reverseSet.Contains(d) || _pending.Contains(d))).ToArray();
         devices = AdbAutoConnect.Choose(devices, settings, _hwView, auto?.Phones ?? []);
+        if (trust is not null)
+        {
+            // a USB phone nobody trusted on this computer is not set up at all (see UsbTrust): no key read, no rule, no
+            // writes. One that lost its trust (the settings file edited) has its rule taken off, like an ignored one.
+            var chosen = devices;
+            devices = trust.Filter(chosen, settings);
+            ignored = [.. ignored, .. chosen.Except(devices).Where(d => _setHere.ContainsKey(d) || _reverseSet.Contains(d) || _pending.Contains(d))];
+        }
         if (!_stopping) auto?.Tick(adb, entries, _hwView, _rounds?.Token ?? ct);
 
         SetDevices(devices);
@@ -1255,6 +1282,8 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
         // phone must count as "not yet woken by this process" again, or the reconnect wake further
         // down is skipped while the adb server silently re-applies its cached reverse rules.
         _seen.IntersectWith(devices);
+        _usbScriptAsked.IntersectWith(devices); // plugged in again: the phone may have restarted without the script
+        foreach (var gone in _usbScriptFailed.Keys.Except(devices).ToList()) _usbScriptFailed.Remove(gone);
         usb?.Retain(devices);
         foreach (var d in ignored)
             if (await RemoveOwnedRuleAsync(adb, d, RememberedRule(d), ct)) ForgetRule(d);
@@ -1281,6 +1310,7 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
         // Use _all, not devices: devices has the selected-phone filter.
         foreach (var d in _all.Where(d => OriginalKey(d) is not null && !StandbyOn(d)))
             if (!await RestoreStayOn(adb, d, ct)) keepTracker = false;
+        if (!await StopUsbReconnectAsync(adb, devices, ct)) keepTracker = false;
 
         if (devices.Length == 0)
         {
@@ -1481,6 +1511,7 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
         // a phone that left (or a setting that changed the key) is asked again next time, not after the back-off
         var current = devices.Select(d => $"{d}:{stayOn}:{(keepAwake ? "on" : "off")}").ToHashSet();
         foreach (var key in _awakeRefused.Keys.Where(k => !current.Contains(k)).ToList()) _awakeRefused.Remove(key);
+        if (!await StartUsbReconnectAsync(adb, devices, unreachable, ct)) keepTracker = false;
         Report($"phone connected: {Devices}");
         return keepTracker;
     }
@@ -1714,21 +1745,22 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
         RunAdb(new ProcessStartInfo(adb, args), ct, anyExit);
 
     /// <summary>The same with each argument kept separate (a serial is passed as it is).</summary>
-    internal static Task<string> Adb(string adb, IEnumerable<string> args, CancellationToken ct, bool anyExit = false)
+    /// <param name="stdin">Text for the command's standard input, or null for none.</param>
+    internal static Task<string> Adb(string adb, IEnumerable<string> args, CancellationToken ct, bool anyExit = false, string? stdin = null)
     {
         var psi = new ProcessStartInfo(adb);
         foreach (var a in args) psi.ArgumentList.Add(a);
-        return RunAdb(psi, ct, anyExit);
+        return RunAdb(psi, ct, anyExit, stdin);
     }
 
-    private static async Task<string> RunAdb(ProcessStartInfo psi, CancellationToken ct, bool anyExit)
+    private static async Task<string> RunAdb(ProcessStartInfo psi, CancellationToken ct, bool anyExit, string? stdin = null)
     {
         if (SessionEnding) throw new OperationCanceledException("the session is ending");
         psi.RedirectStandardOutput = psi.RedirectStandardError = true;
         psi.UseShellExecute = false;
         psi.CreateNoWindow = true;
         psi.WorkingDirectory = AppPaths.NeutralCwd;
-        var result = await ToolProcess.RunAsync(psi, TimeSpan.FromSeconds(8), ct);
+        var result = await ToolProcess.RunAsync(psi, TimeSpan.FromSeconds(8), ct, stdin);
         if (result.ExitCode != 0 && !anyExit) throw new IOException($"ADB exited with code {result.ExitCode}");
         return result.Output;
     }

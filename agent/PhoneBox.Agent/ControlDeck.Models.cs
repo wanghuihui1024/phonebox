@@ -64,7 +64,9 @@ public sealed record DeckItem(string Id, string Name, string Kind, string? State
 public sealed record DeckDevice(string Id, string Name, string Direction, bool Default, int Volume, bool Muted,
     double Peak, int Channels, bool CanControl = true, IReadOnlyList<int>? ChannelVolumes = null);
 public sealed record DeckSession(string Id, string Name, int Pid, string DeviceId, int Volume, bool Muted, double Peak,
-    string? ProcessName = null, bool Active = true);
+    string? ProcessName = null, bool Active = true,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<string>? OutputDeviceIds = null);
 public sealed record DeckAudio(bool Available, string? Error, IReadOnlyList<DeckDevice> Devices, IReadOnlyList<DeckSession> Sessions,
     IReadOnlyDictionary<string, string>? Defaults = null);
 public sealed record DeckMedia(string Id, string Name, string Title, bool Playing, long Position, long Duration,
@@ -134,6 +136,10 @@ internal interface IDeckNative : IDisposable
         string.IsNullOrEmpty(device) ? Listen(ct) : throw new ListenDeviceUnavailableException();
     /// <summary>Returns null when capture can start, or a short reason (HTTP 503) when capture tools are missing.</summary>
     string? ListenUnavailableReason() => null;
+    /// <summary>Cancellable preflight check for Listen to PC audio; defaults to <see cref="ListenUnavailableReason"/>.</summary>
+    Task<string?> ListenUnavailableReasonAsync(CancellationToken ct) => Task.FromResult(ListenUnavailableReason());
+    /// <summary>Clears any cached default-output probe after the default sink is switched (e.g. Linux silence sink).</summary>
+    void InvalidateListenTarget() { }
 }
 
 internal static class ListenStartup
@@ -151,5 +157,8 @@ internal static class ListenStartup
 }
 
 /// <summary>The output chosen for Listen to PC audio is not there (unplugged, disabled, or not an output).</summary>
-public sealed class ListenDeviceUnavailableException(Exception? inner = null)
-    : Exception("The output chosen for Listen to PC audio is not available", inner);
+public sealed class ListenDeviceUnavailableException(Exception? inner = null, string? clientMessage = null)
+    : Exception(clientMessage ?? "The output chosen for Listen to PC audio is not available", inner)
+{
+    public string? ClientMessage { get; } = clientMessage;
+}

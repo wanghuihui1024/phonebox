@@ -280,6 +280,31 @@ public sealed class WorkBuddyElicitationTests : IDisposable
     }
 
     [Fact]
+    public async Task AGlobalChatQuestionCarriesTheChatTitle()
+    {
+        // the row a Global chat's transcript produces: the id carries the
+        // Global prefix, and the card must still find it — the hook's input
+        // itself names no edition. The monitor needs the sessions switch on,
+        // or Shown() drops every workbuddy row; shareSessionTitles on, or the
+        // card's project is re-read through the switch as the workspace name.
+        var cfgPath = Path.Combine(_dir, "sessions-on.json");
+        File.WriteAllText(cfgPath, """{"workBuddy":{"sessions":true,"shareSessionTitles":true}}""");
+        var cfg = new ConfigStore(cfgPath);
+        var sessions = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg)
+        {
+            Sessions = [new AgentSession("workbuddy-ai:chat-42", "workbuddy", "Global chat title",
+                "Global chat title", "busy", null, 1, 1, UntitledName: "global-workspace")],
+        };
+        var store = new ApprovalStore(_events, NullLogger<ApprovalStore>.Instance, cfg);
+        var asking = WorkBuddyElicitation.HandleAsync(Json(Choose), Config(), store, sessions, CancellationToken.None);
+        var card = await CardAsync(store);
+        Assert.Equal("Global chat title", card.Project);
+        Assert.Equal("global-workspace", card.UntitledProject);
+        Assert.True(store.Decide(card.Id, "answer", "Vue"));
+        await asking;
+    }
+
+    [Fact]
     public async Task TheTypedAnswerIsNeverLogged()
     {
         var log = new ListLogger<ApprovalStore>();

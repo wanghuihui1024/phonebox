@@ -311,8 +311,8 @@ test('a direct artwork settings link opens after Linux is detected', async ({ pa
 });
 
 test('a card this system does not have keeps no row, and its link opens one that is here', async ({ page }) => {
-  // loadInfo() hides the cards that only exist on one system: the phone mic and the Corsair reader are Windows only
-  await openOn(page, 'linux', '#s/device/display');
+  // loadInfo() hides the cards that only exist on one system: neither phone mic nor device batteries is available on macOS
+  await openOn(page, 'macos', '#s/device/display');
   for (const slug of ['phoneMic', 'deviceBatteries']) {
     await expect(page.locator(`#general .card[data-slug="${slug}"]`), slug + ' must be hidden here').toBeHidden();
     await expect(page.locator(`#nav a[data-slug="${slug}"]`), slug + ' must not be offered').toBeHidden();
@@ -330,9 +330,9 @@ test('a card this system does not have keeps no row, and its link opens one that
   await expect(page.locator('#general .card:visible')).toHaveCount(0);
 });
 test('a setting detection takes away does not leave the page on its empty pane', async ({ page }) => {
-  // the page opens the address before it knows the system, so a link to the Windows-only battery reader opens, then the
+  // the page opens the address before it knows the system, so a link to the battery reader opens, then the
   // reader turns out not to exist here: the page must move to a setting this system has instead of showing nothing
-  await openOn(page, 'linux', '#s/device/deviceBatteries');
+  await openOn(page, 'macos', '#s/device/deviceBatteries');
   await expect(page.locator('#general .card:visible')).toHaveCount(1);
   await expect(page.locator('#general .card[data-slug="deviceBatteries"]')).toBeHidden();
   await expect(page.locator('#crumb b')).not.toHaveText('');
@@ -670,4 +670,22 @@ test('undoing a name edit keeps the saved id after rows are rebuilt', async ({ p
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pb-demo-config') || '{}').websites?.sites);
   expect(saved).toHaveLength(1);
   expect(saved[0].id).toBe('home-server-2');
+});
+
+test('Linux receiver queries are opt-in and separate from Windows readers', async ({ page }) => {
+  const row = page.locator('#nav a[data-slug="deviceBatteries"]');
+  await openOn(page, 'linux', '#s/layout');
+  await row.click();
+  const toggle = page.locator('[data-bind="batteries.linuxReceivers"]');
+  await expect(page.locator('#windowsBatteries')).toBeHidden();
+  await expect(page.locator('#linuxBatteriesLabel')).toBeVisible();
+  await expect(toggle).not.toBeChecked();
+  await page.locator('#linuxBatteries .switch').click();
+  await expect(toggle).toBeChecked();
+  await expect(row.locator('.st')).toHaveText('On');
+  await openOn(page, 'windows', '#s/device/deviceBatteries');
+  await expect(page.locator('#linuxBatteries')).toBeHidden();
+  await expect(page.locator('#windowsBatteries')).toBeVisible();
+  await openOn(page, 'macos', '#s/layout');
+  await expect(row).toBeHidden();
 });

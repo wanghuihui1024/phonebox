@@ -14,6 +14,9 @@ public sealed class ScreenPowerTests
         public bool LookupFails;
         public readonly HashSet<string> Unplugged = [];
         public TimeSpan OffDelay, OnDelay;
+        // the next "on" write only: these monitors refuse it, and it takes this long
+        public readonly HashSet<string> DarkOnce = [];
+        public TimeSpan OnDelayOnce;
 
         // one physical monitor per screen
         public Native(params bool[] ddc) : this(ddc.Select((ok, i) => (M(i + 1), S(i + 1), ok)).ToArray()) { }
@@ -21,13 +24,22 @@ public sealed class ScreenPowerTests
 
         public IReadOnlyList<(string Monitor, string Screen, bool Ddc)> Power(bool on)
         {
-            Thread.Sleep(on ? OnDelay : OffDelay);
+            string[] dark = [];
+            var delay = on ? OnDelay : OffDelay;
+            if (on)
+                lock (Calls)
+                {
+                    (dark, delay) = ([.. DarkOnce], OnDelayOnce > TimeSpan.Zero ? OnDelayOnce : delay);
+                    DarkOnce.Clear();
+                    OnDelayOnce = TimeSpan.Zero;
+                }
+            Thread.Sleep(delay);
             lock (Calls)
             {
                 Calls.Add(on ? "power on" : "power off");
                 if (on && LookupFails) return _monitors.Select(m => m.Screen).Distinct().Select(sc => (sc, sc, false)).ToArray();
                 return _monitors.Where(m => !Unplugged.Contains(m.Screen))
-                    .Select(m => (m.Monitor, m.Screen, m.Ddc && !(on && StayDark.Contains(m.Monitor)))).ToArray();
+                    .Select(m => (m.Monitor, m.Screen, m.Ddc && !(on && (StayDark.Contains(m.Monitor) || dark.Contains(m.Monitor))))).ToArray();
             }
         }
         public void Cover(IReadOnlyList<string> devices) { lock (Calls) Calls.Add("cover " + string.Join(",", devices.Select(d => d[^1]))); }
@@ -220,15 +232,14 @@ public sealed class ScreenPowerTests
         var screens = new ScreenPower(native, Idle, TimeSpan.FromMilliseconds(10));
         screens.Toggle();
 
-        // the tap on takes 1.5 s and fails; the user moves the mouse 0.6 s into it
-        native.StayDark.Add(M(1));
-        native.OnDelay = TimeSpan.FromMilliseconds(1500);
+        // the tap on takes 1.5 s and fails; the user moves the mouse 0.6 s into it, and the next try works
+        native.DarkOnce.Add(M(1));
+        native.OnDelayOnce = TimeSpan.FromMilliseconds(1500);
         Volatile.Write(ref inputAt, clock.Elapsed.TotalSeconds + 0.6);
         Assert.Throws<InvalidOperationException>(screens.Toggle);
 
-        native.StayDark.Clear();
-        native.OnDelay = TimeSpan.Zero;
         await Until(() => !screens.Off);
+        Assert.Equal(["power off", "power on", "power on"], native.Seen());
     }
 
     [Fact]
@@ -275,18 +286,22 @@ public sealed class ScreenPowerTests
         Assert.Equal(["power off", "cover 1", "power on", "uncover"], native.Seen());
     }
 
-    [Fact]
-    public void SavingDropsAStateKeyOrOffActionLeftFromAnotherCommand()
+    [Theory]
+    [InlineData("builtin:screens")]
+    [InlineData("builtin:mute")]
+    [InlineData("builtin:phone-mic")]
+    public void SavingDropsAStateKeyOrOffActionLeftFromAnotherCommand(string cmd)
     {
         var dir = Directory.CreateTempSubdirectory("pb-screens-").FullName;
         try
         {
             var store = new ConfigStore(Path.Combine(dir, "config.json"));
-            Assert.Null(store.Save("""{ "shortcuts": [ { "id": "s", "label": "Screens", "cmd": "builtin:screens", "toggle": true, "stateKey": "lamp", "offCmd": "notepad.exe", "offArgs": "x" } ] }"""));
+            Assert.Null(store.Save($$"""{ "shortcuts": [ { "id": "s", "label": "Key", "cmd": "{{cmd}}", "toggle": true, "stateKey": "lamp", "offCmd": "notepad.exe", "offArgs": "x" } ] }"""));
             var key = store.Get().Shortcuts.Single();
             Assert.Null(key.StateKey);
             Assert.Null(key.OffCmd);
             Assert.Null(key.OffArgs);
+            Assert.True(Shortcuts.HasOwnState(key.Cmd));
         }
         finally { Directory.Delete(dir, true); }
     }
@@ -316,6 +331,35 @@ public sealed class ScreenPowerTests
             Assert.Null(Shortcuts.State(key, null, null));
         }
         finally { Shortcuts.Screens = before; }
+    }
+
+    [Fact]
+    public void AnUncoverBeforeTheCoversAreMadeKeepsThemHidden()
+    {
+        var rounds = new CoverRounds<object>();
+        var round = rounds.Begin(out _);
+        rounds.Begin(out var host);
+        Assert.Null(host);
+
+        var shown = false;
+        Assert.False(rounds.Claim(round, new object(), () => shown = true));
+        Assert.False(shown);
+        rounds.Begin(out host);
+        Assert.Null(host);
+    }
+
+    [Fact]
+    public void ShownCoversAreClosedByTheNextCoverOrUncover()
+    {
+        var rounds = new CoverRounds<object>();
+        var first = new object();
+        Assert.True(rounds.Claim(rounds.Begin(out _), first, () => { }));
+
+        var second = rounds.Begin(out var old);
+        Assert.Same(first, old);
+        // the first round's thread can no longer show anything
+        Assert.False(rounds.Claim(second - 1, new object(), () => { }));
+        Assert.True(rounds.Claim(second, new object(), () => { }));
     }
 
     private static async Task Until(Func<bool> done)

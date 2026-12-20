@@ -996,7 +996,7 @@ public class BatteryTests
     }
 
     [Fact]
-    public void DisambiguateSonixNames_TellsTwoDevicesOfTheSameModelApart()
+    public void DisambiguateDeviceNames_TellsTwoDevicesOfTheSameModelApart()
     {
         var readings = new List<DeviceBattery>
         {
@@ -1005,7 +1005,7 @@ public class BatteryTests
             new("MX Master", 50, "mouse", null),
         };
 
-        BatteryMonitor.DisambiguateSonixNames(readings);
+        BatteryMonitor.DisambiguateDeviceNames(readings);
 
         Assert.Equal("F108Pro", readings[0].Name);
         Assert.Equal("F108Pro (2)", readings[1].Name);
@@ -1021,12 +1021,122 @@ public class BatteryTests
             new("F108Pro", 90, "mouse", null),
         };
 
-        BatteryMonitor.DisambiguateSonixNames(readings);
+        BatteryMonitor.DisambiguateDeviceNames(readings);
         var merged = BatteryMonitor.MergeRazerIntoBluetooth([], readings);
 
         // the merge keeps one reading per name: the devices have to be told apart before it
         Assert.Equal(2, merged.Count);
     }
+    // ---------------------------------------------------------------- VGN (vendor collection, 64-byte reports)
+
+    private static byte[] VgnFrame(int level)
+    {
+        var frame = new byte[BatteryMonitor.VgnReportLength];
+        frame[0] = BatteryMonitor.VgnReplyReportId;
+        frame[1] = BatteryMonitor.VgnGetDeviceInfo;
+        frame[BatteryMonitor.VgnBatteryIndex] = (byte)level;
+        return frame;
+    }
+
+    [Fact]
+    public void BuildVgnRequest_AsksForTheDeviceInfo()
+    {
+        var request = BatteryMonitor.BuildVgnRequest();
+
+        Assert.Equal(BatteryMonitor.VgnReportLength, request.Length);
+        Assert.Equal(0xB3, request[0]); // the report id
+        Assert.Equal(0x06, request[1]); // getDeviceInfo
+        Assert.All(request[2..], b => Assert.Equal(0, b));
+    }
+
+    [Fact]
+    public void ParseVgnReply_ReadsTheLevelInThe20thByte()
+    {
+        Assert.Equal(96, BatteryMonitor.ParseVgnReply(VgnFrame(96)));
+        Assert.Equal(100, BatteryMonitor.ParseVgnReply(VgnFrame(100)));
+
+        // the high bit of the byte is not part of the level
+        var highBit = VgnFrame(96);
+        highBit[BatteryMonitor.VgnBatteryIndex] = 0xE0;
+        Assert.Equal(96, BatteryMonitor.ParseVgnReply(highBit));
+
+        // 0 is not a level, and neither is an answer to another request
+        Assert.Null(BatteryMonitor.ParseVgnReply(VgnFrame(0)));
+        var otherRequest = VgnFrame(96);
+        otherRequest[1] = 0x05;
+        Assert.Null(BatteryMonitor.ParseVgnReply(otherRequest));
+        Assert.Null(BatteryMonitor.ParseVgnReply(new byte[8]));
+    }
+
+    [Fact]
+    public void ParseVgnReply_ReadsTheAnswerAMouseSent()
+    {
+        // the 64 bytes a Dragonfly 3 Turbo+ (391D:1A21) answered on its dongle, with 96 % in the 20th byte
+        var frame = Convert.FromHexString(
+            "b40600212161900120034006800c0019810604016050c300000000bb0000010404040404040404040450c3010001020304050705ff0097010000080000db0100");
+
+        Assert.Equal(BatteryMonitor.VgnReportLength, frame.Length);
+        Assert.Equal(96, BatteryMonitor.ParseVgnReply(frame));
+    }
+
+    [Fact]
+    public void ParseVgnReply_RefusesALevelAbove100()
+    {
+        // the low seven bits hold up to 127, but a level is 1 to 100
+        Assert.Equal(100, BatteryMonitor.ParseVgnReply(VgnFrame(100)));
+        Assert.Null(BatteryMonitor.ParseVgnReply(VgnFrame(101)));
+        Assert.Null(BatteryMonitor.ParseVgnReply(VgnFrame(127)));
+    }
+
+    [Fact]
+    public void ParseVgnReply_RefusesAnotherReportId()
+    {
+        // only the answer to the device info request is read
+        var frame = VgnFrame(96);
+        frame[0] = 0xB5;
+        Assert.Null(BatteryMonitor.ParseVgnReply(frame));
+    }
+
+    [Theory]
+    [InlineData(@"\\?\hid#vid_391d&pid_1a21&mi_01&col02#7&1a2b3c4d&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}", 1)]
+    [InlineData(@"\\?\hid#vid_391d&pid_1a3e&mi_02&col02#7&1a2b3c4d&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}", 2)]
+    [InlineData(@"\\?\hid#vid_391d&pid_1a21&col02#7&1a2b3c4d&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}", null)]
+    public void VgnInterfaceNumber_TakesTheUsbInterfaceFromThePath(string path, int? expected)
+        => Assert.Equal(expected, BatteryMonitor.VgnInterfaceNumber(path));
+
+    [Fact]
+    public void VgnDevices_KeepThe3RtPlusOnTheSecondInterface()
+    {
+        Assert.Equal(2, BatteryMonitor.VgnDevices[BatteryMonitor.VgnPidDragonfly3RtPlus].Interface);
+        Assert.All(BatteryMonitor.VgnDevices.Where(p => p.Key != BatteryMonitor.VgnPidDragonfly3RtPlus),
+            p => Assert.Equal(1, p.Value.Interface));
+        // the Turbo+ is the model the protocol was checked on
+        Assert.Equal(1, BatteryMonitor.VgnDevices[0x1A21].Interface);
+    }
+
+    [Fact]
+    public void VgnDevices_ShowVgnsOwnRetailName()
+    {
+        // the English names, as VGN's own English software shows them; the widget shows them in every language
+        Assert.Equal("VGN Dragonfly 3 Turbo+", BatteryMonitor.VgnDevices[0x1A21].Name);
+        Assert.All(BatteryMonitor.VgnDevices.Values, mouse => Assert.False(string.IsNullOrWhiteSpace(mouse.Name)));
+    }
+
+    [Fact]
+    public void VgnEnabled_IsOffWithoutTheSetting()
+        => Assert.False(new BatteryMonitor(
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<BatteryMonitor>.Instance).VgnEnabled);
+
+    [Fact]
+    public void VgnStopped_StopsTheScanWhenTheSettingIsTurnedOff()
+    {
+        // a scan that does not watch the setting is never stopped
+        Assert.False(BatteryMonitor.VgnStopped(null));
+        Assert.False(BatteryMonitor.VgnStopped(() => true));
+        // turned off while the scan runs: no more requests
+        Assert.True(BatteryMonitor.VgnStopped(() => false));
+    }
+
     // ---------------------------------------------------------------- Logitech (HID++ 2.0)
 
     [Fact]

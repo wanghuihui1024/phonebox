@@ -1,6 +1,6 @@
-// Safe graphics: on phones whose GPU driver crashes the WebView, the app (SafeGraphics.kt) puts html.safe-gfx on the page and
-// draws it in software. The page overview's Graphics button (Automatic / Hardware / Safe) is the owner's switch; it exists only
-// inside the Android app of a version that has the bridge calls.
+// Safe graphics: on phones whose GPU driver crashes the WebView, the app (SafeGraphics.kt) puts html.safe-gfx on the page, and
+// draws it in software only if it still crashes then. The page overview's Graphics button (Automatic / Hardware / Safe) is
+// the owner's switch; it exists only inside the Android app of a version that has the bridge calls.
 const { test, expect } = require('@playwright/test');
 
 /** The panel with a one-note page and a stub app; [app] is its graphics state {mode, safe, tripped}, or null for no graphics calls. */

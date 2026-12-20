@@ -2,6 +2,142 @@
 
 ## Unreleased
 
+## 0.11.8 — 2026-12-19
+
+**New widgets:** Numpad, in the Computer category: the 17 keys of a PC keypad, sent to the app in front. TrueNAS, in the Web & data category: a TrueNAS server's overview, pools, alerts and disks.
+
+**Security: update the agent and the phone app.** This release closes several problems reported privately; the advisories are on the [Security tab](https://github.com/ersinkoc/phonebox/security/advisories). Thanks to everyone who reported them.
+
+- **Local port: other accounts' programs are refused** ([#2067](https://github.com/ersinkoc/phonebox/pull/2067)): the agent's local port (`127.0.0.1:8765`) now closes connections from programs of another account on the same computer, before reading them (Windows and Linux; macOS is unchanged for now). Programs of your own account work as before.
+- **Permission prompts are answered only from the phone** ([#2067](https://github.com/ersinkoc/phonebox/pull/2067)): Claude Code, Codex, Cursor and Copilot permission cards are decided only over the phone's key-checked USB or paired Wi-Fi connection, and only those connections tell the agent the phone is there. A program on the computer can no longer approve its own prompt.
+- **USB: Trust a new phone first** ([#2067](https://github.com/ersinkoc/phonebox/pull/2067)): a phone plugged in for the first time waits until you click **Trust** in Settings › Phone connection (a banner and, on Windows, a tray notice point there); **Ignore** keeps it out. Phones you already used before this update stay trusted. Setup tells you to click Trust after it installs the app.
+- **Updates need a checksum** ([#2067](https://github.com/ersinkoc/phonebox/pull/2067)): an update is installed only from a release with a `SHA256SUMS` file that matches.
+- **Calendars are fetched like news feeds** ([#2067](https://github.com/ersinkoc/phonebox/pull/2067)): no redirects into this computer or, from a public server, into the home network, and an 8 MB limit; `webcal://` and `webcals://` work as before. A calendar served from this computer itself (`localhost`) no longer loads: use its network address.
+- **PC audio stream and process icons** ([#2067](https://github.com/ersinkoc/phonebox/pull/2067)): listening to the PC's sound stops within a second when the phone's Wi-Fi key is renewed or the phone is blocked, like the other live connections; on Linux, a process icon is read only from the app's own desktop entry.
+- **Official downloads only** ([#2065](https://github.com/ersinkoc/phonebox/pull/2065)): PhoneBox comes only from this repository's releases page. A copy-cat site has served a modified download that installs a cryptocurrency miner; [SECURITY.md](SECURITY.md#official-downloads) says how to check a download and what to do if you ran one from elsewhere.
+
+**Also in this release:**
+
+- **Numpad widget** ([#909](https://github.com/ersinkoc/phonebox/issues/909), [#2061](https://github.com/ersinkoc/phonebox/pull/2061), thanks @bryan1993-HA): the 17 keys of a PC keypad (Num Lock, / * - +, 0-9, . and Enter), sent to the app in front. Off until the widget's **Send keypad keys to the computer** option is on; Num Lock is not available on macOS.
+- **Translations: correct a text** ([#1864](https://github.com/ersinkoc/phonebox/issues/1864), [#2060](https://github.com/ersinkoc/phonebox/pull/2060), thanks @vualdirr1): Settings › System › Translations can now save your own wording for an interface text, text only (placeholders and tags must stay; no markup), kept with the settings.
+- **WorkBuddy: approval and question cards of Global edition chats find their chat** ([#2063](https://github.com/ersinkoc/phonebox/pull/2063), thanks @elong365): the cards show the chat's project again with both editions installed; the edition filter buttons work again, and China Edition chats get their own (red) badge.
+- **WorkBuddy: finished chats read finished** ([#2066](https://github.com/ersinkoc/phonebox/pull/2066), finished in [#2068](https://github.com/ersinkoc/phonebox/pull/2068), thanks @elong365): WorkBuddy's status files name no state, so a chat whose turn had ended read busy, then unknown, and never finished. When the file says nothing, the chat's own transcript now settles it (completed or failed) once it has been quiet for 90 s; nothing is guessed.
+- **UI tests: no more ERR_ADDRESS_IN_USE on Windows** ([#2059](https://github.com/ersinkoc/phonebox/pull/2059), thanks @vualdirr1).
+
+- **New year: one minute of fireworks at midnight on 1 January** ([#2056](https://github.com/ersinkoc/phonebox/pull/2056), thanks @vualdirr1): the panel plays a short show over the pages, with the new year in the middle. It takes no touch, plays once a year per phone, stays away from the night screen, AOD, e-ink and reduced motion, and can be turned off in Settings › Display.
+
+- **Bluetooth headset microphone as the phone mic** ([#1755](https://github.com/ersinkoc/phonebox/pull/1755), finished in [#2057](https://github.com/ersinkoc/phonebox/pull/2057), thanks @DylanM0): an off-by-default option lets the phone mic listen through a connected Bluetooth headset. The headset link is held only while the mic is live or connecting, and only the captured phone gets the setting. The app declares `MODIFY_AUDIO_SETTINGS`; it adds no permission prompt (see PRIVACY.md).
+
+- **TrueNAS widget, part 2** ([#1869](https://github.com/ersinkoc/phonebox/issues/1869), [#2047](https://github.com/ersinkoc/phonebox/pull/2047), thanks @bryan1993-HA): alerts and disks views, and a TrueNAS page template. Read calls only.
+
+- **Quota ring: dual ring and bar layouts** ([#1574](https://github.com/ersinkoc/phonebox/issues/1574), [#1991](https://github.com/ersinkoc/phonebox/pull/1991), finished in [#2045](https://github.com/ersinkoc/phonebox/pull/2045), thanks @mehmetnadir): up to three limits in one widget, as a single ring, a dual ring or horizontal bars, with Auto choosing by shape.
+
+- **Processes: group by app** ([#1659](https://github.com/ersinkoc/phonebox/issues/1659), [#2005](https://github.com/ersinkoc/phonebox/pull/2005), finished in [#2044](https://github.com/ersinkoc/phonebox/pull/2044), thanks @mehmetnadir): an off-by-default option that shows every process of one app as one row.
+
+- **Other accounts for OpenCode Go, Kimi for Coding, Cline and Command Code** ([#1881](https://github.com/ersinkoc/phonebox/pull/1881), finished in [#2046](https://github.com/ersinkoc/phonebox/pull/2046), thanks @GooDAnDReaDY): extra accounts beside the main one, each on its own card. A Cline or Command Code account needs a full folder or file path.
+
+- **AI quotas: Kilo as a CodexBar provider** ([#1964](https://github.com/ersinkoc/phonebox/issues/1964), [#2051](https://github.com/ersinkoc/phonebox/pull/2051), finished in [#2055](https://github.com/ersinkoc/phonebox/pull/2055), thanks @s1len7): selectable in the provider lists, off by default.
+
+- **Settings › System › Translations** ([#1864](https://github.com/ersinkoc/phonebox/issues/1864), [#2050](https://github.com/ersinkoc/phonebox/pull/2050), thanks @vualdirr1): a read-only report of the interface texts a language has not translated, leaves as in English or translates in several ways, with search and a *Shown in* filter. Nothing is saved.
+
+- **Camera widget: Keys** ([#2043](https://github.com/ersinkoc/phonebox/pull/2043), thanks @rachitst): a key row for controlling the computer without the phone's keyboard, with shortcuts and held modifiers.
+
+- **All apps: a tap no longer blanks every icon** ([#2052](https://github.com/ersinkoc/phonebox/issues/2052), [#2054](https://github.com/ersinkoc/phonebox/pull/2054)): the tiles and their icons are kept between renders, and a tap updates only the tapped tile.
+
+- **USB reconnect: a pending role swap is kept** ([#2042](https://github.com/ersinkoc/phonebox/pull/2042)): a script that replaces the one running asks the role back, and only its own wake lock is taken.
+
+- **Docs: PhoneBox Remote Workstation (Desktop View) as a community add-on** ([#2039](https://github.com/ersinkoc/phonebox/issues/2039), [#2041](https://github.com/ersinkoc/phonebox/pull/2041), thanks @rachitst).
+
+- **Tests: test ports from a fixed range** ([#1653](https://github.com/ersinkoc/phonebox/issues/1653), [#2003](https://github.com/ersinkoc/phonebox/pull/2003), replaced by [#2048](https://github.com/ersinkoc/phonebox/pull/2048), thanks @mehmetnadir for the diagnosis): no more runs stuck on a port the OS handed out again.
+
+- **AI sessions: WorkBuddy China and Global editions** ([#1979](https://github.com/ersinkoc/phonebox/issues/1979), [#1970](https://github.com/ersinkoc/phonebox/pull/1970), [#2004](https://github.com/ersinkoc/phonebox/pull/2004), [#2027](https://github.com/ersinkoc/phonebox/pull/2027), thanks @elong365; follow-ups in [#2020](https://github.com/ersinkoc/phonebox/pull/2020)): the Global edition (`~/.workbuddy-ai`) is read next to the China edition (`~/.workbuddy`), under the existing Sessions switch; a computer with one edition sees what it saw before. Where both share one `projects` folder, each chat goes to the edition whose own `workbuddy.db` lists it, and the history fold-out shows both editions' chats in one list. With both present, the sessions widget gets an All / China Edition / Global Edition filter and a Global Edition badge on Global chats. Both editions share one *Always allow* list.
+
+- **AI sessions: GitHub Copilot** ([#2016](https://github.com/ersinkoc/phonebox/issues/2016), [#2022](https://github.com/ersinkoc/phonebox/pull/2022), thanks @bsauvajon; follow-ups in [#2024](https://github.com/ersinkoc/phonebox/pull/2024)): GitHub Copilot app and CLI sessions with their project, model, status, tokens and context use, from `~/.copilot/data.db` and `session-store.db`. Off by default in **Settings › General › GitHub Copilot sessions**, with separate switches for sessions in running WSL distributions (Windows, read every 20 s; a stopped distribution is never started) and for the titles. Read-only: no prompts, replies or credentials; a locked database, or one in WSL, is copied into a folder only your user can open and deleted after the read.
+
+- **GitHub widget: review-inbox counters** ([#1808](https://github.com/ersinkoc/phonebox/issues/1808), [#1890](https://github.com/ersinkoc/phonebox/pull/1890), thanks @seguinGregory): five widget options, all off by default: **To review** (for you and your teams), **My PRs**, **Needs me** (changes requested and review threads you haven't answered), **CI failed** and **Mentions**, plus a **Layout** of Lists, Counters or Counters + lists. Same `gh` calls as before; only the numbers reach the phone.
+
+- **TrueNAS widget, part 1** ([#1869](https://github.com/ersinkoc/phonebox/issues/1869), [#2031](https://github.com/ersinkoc/phonebox/pull/2031), thanks @bryan1993-HA): the overview and the pools of a TrueNAS server (25.04 or later), read through its API with a read-only user's key. Up to four servers in **Settings › General › TrueNAS servers**, with the certificate pinned and the key write-only. Alerts, disks and a page template come in part 2. More in [docs/TRUENAS.md](docs/TRUENAS.md).
+
+- **Metric tile, Gauge and Chart: CPU clocks** ([#1922](https://github.com/ersinkoc/phonebox/issues/1922), [#2030](https://github.com/ersinkoc/phonebox/pull/2030), thanks @Jemilazzy): **CPU clock (max)**, **CPU clock (avg)** and **CPU core clock** with a core number, in GHz, from LibreHardwareMonitor (its Remote Web Server on). A missing reading shows a dash and clears that history.
+
+- **Device batteries: VGN mice on their 2.4 GHz dongle** ([#1986](https://github.com/ersinkoc/phonebox/issues/1986), [#2019](https://github.com/ersinkoc/phonebox/pull/2019), thanks @molian313): the Dragonfly 3 and F1 V5 families, the 3 MINI and the 3 RT+, named by their English model names. Off by default: **Read VGN device batteries** in Settings › General › Device batteries. Read-only, the level without a charging state; a mouse that doesn't answer is asked again after a pause.
+
+- **Device batteries on Linux: VXE R1, AULA F75 and GameSir Cyclone 2 receivers** ([#2014](https://github.com/ersinkoc/phonebox/issues/2014), [#2025](https://github.com/ersinkoc/phonebox/pull/2025), thanks @faisal3338): **Read battery levels from Linux USB receivers** in Settings › General › Device batteries, off by default, needs read and write access to hidraw. A receiver that stops answering is asked again after one to five minutes. UPower keeps working without it.
+
+- **Phone connection: a phone left plugged in finds the computer again after a cold start** ([#1925](https://github.com/ersinkoc/phonebox/issues/1925), [#2034](https://github.com/ersinkoc/phonebox/pull/2034), thanks @vualdirr1): some computers cut USB power while off, and at the next start the phone takes the port for a wall charger. **Settings › Phone connection › Reconnect the phone when the computer starts** (off by default; USB-C, Android 9 or later) puts a small script on the phone over adb that makes it look for the computer again, and removes it when the switch is turned off. Tried on one phone so far (Pixel 6).
+
+- **Display: approval card text size** ([#1924](https://github.com/ersinkoc/phonebox/issues/1924), [#2018](https://github.com/ersinkoc/phonebox/pull/2018), thanks @mehmetnadir): **Approval card text size** in Settings › Display, 100 % (the default) to 200 % in steps of 10. The card's text, spacing and buttons grow with it, and shrink back where the screen is too small.
+
+- **Display: a click on every tap** ([#2011](https://github.com/ersinkoc/phonebox/pull/2011), thanks @moorlag): **Click when you tap a button or a widget** in Settings › Display, off by default. Every tap that vibrates also plays a short click at a third of the chimes' volume; the night screen stays silent.
+
+- **Night screen: a choice of text colour** ([#2010](https://github.com/ersinkoc/phonebox/issues/2010), [#2013](https://github.com/ersinkoc/phonebox/pull/2013)): **Settings › Night mode › Night screen text**: Warm and dim (the default, as before), White or the theme's Accent colour, for the night screen, AOD and the flashlight's text. The warm brown can't be read on a desk panel used as a clock by day. Requested by @Leyto69.
+
+- **Computer temperatures follow °C / °F** ([#2035](https://github.com/ersinkoc/phonebox/issues/2035), [#2038](https://github.com/ersinkoc/phonebox/pull/2038)): the CPU and GPU temperatures and the phone battery temperature now use **Settings › General › Weather › Temperature unit**, like the weather. Gauges, warning colours and chart history stay in °C, so they turn amber at the same heat in either unit. The guide also has a Stocks section now. Asked by @pferrill.
+
+- **Now playing: Zen by name, with its own volume** ([#2017](https://github.com/ersinkoc/phonebox/issues/2017), [#2023](https://github.com/ersinkoc/phonebox/pull/2023)): Zen showed as a hash of its install folder, and *Volume row sets the playing app's own volume* fell back to the computer's volume. It is now named Zen and its own volume is found (for its default install folder, as for Firefox). Reported by @Calsonic174.
+
+- **Mail: Gmail on macOS connects again** ([#2032](https://github.com/ersinkoc/phonebox/issues/2032), [#2033](https://github.com/ersinkoc/phonebox/pull/2033)): macOS checks revocation only over OCSP, and Gmail's certificate names only a CRL, so every connection ended in *Secure connection failed*. On macOS a certificate whose only problem is an unknown revocation answer is now accepted; a revoked, expired, untrusted or mismatched one is still refused. Windows and Linux are unchanged. Reported by @tyguy101a.
+
+- **Games widget: pictures no longer flicker** ([#2036](https://github.com/ersinkoc/phonebox/pull/2036), thanks @PatrickSantoZZ): the covers stopped fading in again about once a second, and the last session's cover keeps its normal size while a game runs only in the background, so today's play time and the hint fit.
+
+- **Docs: the Spotify and Warframe widgets as community add-ons** ([#1739](https://github.com/ersinkoc/phonebox/issues/1739), [#2028](https://github.com/ersinkoc/phonebox/pull/2028), thanks @PatrickSantoZZ): two rows in [docs/COMMUNITY-ADDONS.md](docs/COMMUNITY-ADDONS.md).
+
+- **Application mixer: choose each app's output** ([#2006](https://github.com/ersinkoc/phonebox/issues/2006), [#2009](https://github.com/ersinkoc/phonebox/pull/2009), thanks @DannyShields): with the new option on (off by default), tap an app's output to send it to another device, on Windows (with SoundVolumeView set up) and Linux. The row shows the output the app really uses.
+
+- **Camera widget: control this computer from its screen** ([#1957](https://github.com/ersinkoc/phonebox/pull/1957), thanks @rminzao): a Camera widget showing this computer's screen gets a **control** option, off by default. With it on, in the phone app's enlarged view (not the browser panel), the phone's touches move and click the mouse, and it can type, paste and scroll, on Windows. Live video replaces the pictures where the phone can decode it. Over Wi-Fi it works only when the screen may be shown there, and a clipboard copy a password manager marks as private is never read.
+
+- **Settings: a plain read no longer returns IP camera addresses** ([#2002](https://github.com/ersinkoc/phonebox/pull/2002)): a camera's RTSP address usually holds its password, and `GET /api/settings` gave it to every local caller. Now a plain read leaves it out, like the other keys, and only the settings page in your browser gets it (this keeps it from scripts and add-ons by accident; it is not a login, see SECURITY.md); a script or add-on that saves the settings back without it keeps the stored address of the same camera.
+
+- **Custom HTML: Receive the audio spectrum** ([#917](https://github.com/ersinkoc/phonebox/issues/917), [#1992](https://github.com/ersinkoc/phonebox/pull/1992), thanks @mehmetnadir): a widget option, off by default. With it on, `phonebox.on('spectrum', fn)` gets the 48 band levels Spectrum bars draws, about 15 times a second and only while the widget is on screen, so a page can draw its own visualizer. Band levels only, never audio.
+
+- **Settings › Display: Use the cutout strip** ([#1940](https://github.com/ersinkoc/phonebox/issues/1940), [#1990](https://github.com/ersinkoc/phonebox/pull/1990), thanks @mehmetnadir): a switch next to Page edge padding, off by default, that lets pages reach into the camera cutout and rounded-corner strip.
+
+- **Metric tile, Gauge and Chart: the computer's battery** ([#1885](https://github.com/ersinkoc/phonebox/issues/1885), [#1927](https://github.com/ersinkoc/phonebox/pull/1927), thanks @clever-ro-oliveira): on Windows, a **Computer battery** metric with the charge, Charging, Plugged in or On battery, and the time left when Windows reports it.
+
+- **AI quotas: GitHub Copilot** ([#1886](https://github.com/ersinkoc/phonebox/issues/1886), [#1926](https://github.com/ersinkoc/phonebox/pull/1926), thanks @clever-ro-oliveira): premium requests used and the reset date, plus chat and completions when the plan limits them. Off by default; it reads the GitHub CLI's sign-in (`gh auth login`) and asks `api.github.com` at most every 5 minutes, only while a widget shows it.
+
+- **macOS: Audio devices, Audio outputs, Device volume and push-to-talk control the Mac's devices** ([#1956](https://github.com/ersinkoc/phonebox/issues/1956), [#1959](https://github.com/ersinkoc/phonebox/pull/1959), thanks @Daniel-Wata): pick the default output or input, set a volume, mute, as on Windows. A saved widget keeps pointing at the same device after a restart, and after a replug into the same port (a USB device without a serial number can get a new id on another port).
+
+- **Mac: the cover of a local file Spotify plays** ([#1756](https://github.com/ersinkoc/phonebox/pull/1756), thanks @LorenzoAccettabile): with **Mac: cover from your music files** on the Now playing widget (off by default), a song from Spotify's Local Files shows the picture embedded in the file (ID3, FLAC and MP4), found with Spotlight in your home folder.
+
+- **Linux: Listen to PC audio with PipeWire alone** ([#1938](https://github.com/ersinkoc/phonebox/pull/1938), thanks @guelfi): capture through `pw-cat` without `pulseaudio-utils`, falling back to `parec`; silencing the speakers routes streams with `pw-metadata` or `pactl`, and puts them back after a crash.
+
+- **Synced lyrics: a Lyric style option** ([#1945](https://github.com/ersinkoc/phonebox/issues/1945), [#1971](https://github.com/ersinkoc/phonebox/pull/1971), thanks @sammyyakk): Thread, Sing, Neon and Scroll, with words split the right way for each script. The list stays the default.
+
+- **Android: the panel recovers when the WebView stalls loading its scripts** ([#1919](https://github.com/ersinkoc/phonebox/issues/1919), [#1920](https://github.com/ersinkoc/phonebox/pull/1920), thanks @kozlovaa1): on phones where Chromium stops answering script requests at start, the panel loads its packaged scripts another way once, instead of staying on the loading screen.
+
+- **Claude quota on macOS: the right Keychain item** ([#994](https://github.com/ersinkoc/phonebox/issues/994), [#1989](https://github.com/ersinkoc/phonebox/pull/1989), thanks @mehmetnadir): when a stale `Claude Code-credentials` item sits next to the current sign-in, the card reads the one under your account name first and shows the quota again.
+
+- **System monitor: NVIDIA cards found on a Linux user service** ([#1770](https://github.com/ersinkoc/phonebox/issues/1770), [#1997](https://github.com/ersinkoc/phonebox/pull/1997), thanks @mehmetnadir): `nvidia-smi` is looked up in the same folders as the other tools, so a short `PATH` no longer hides the GPU.
+
+- **News feeds: no wrong time from non-ASCII digits** ([#1985](https://github.com/ersinkoc/phonebox/pull/1985), thanks @d0ukan): a date with such a digit in its seconds or offset now gets no date instead of a time read as UTC.
+
+- **Turkish: about 60 strings corrected** ([#1994](https://github.com/ersinkoc/phonebox/pull/1994), thanks @mehmetnadir): labels left in English, wrong senses and stale translations in the panel, Settings, the Android app and the Turkish README.
+
+- **Docs: community add-ons on a page of their own** ([#2000](https://github.com/ersinkoc/phonebox/pull/2000)): [docs/COMMUNITY-ADDONS.md](docs/COMMUNITY-ADDONS.md), with what an add-on needs to be listed; the README's documentation table now lists every guide.
+
+- **Linux: shortcuts see the whole desktop session after a boot** ([#1995](https://github.com/ersinkoc/phonebox/issues/1995)): an agent started by systemd before the desktop took only the display variables from the session, so a shortcut missed the rest (on Hyprland / Omarchy: `HYPRLAND_INSTANCE_SIGNATURE`, `QT_QPA_PLATFORMTHEME`, `OMARCHY_PATH`, the session's `PATH`) until the agent was restarted. It now takes every variable it lacks, adds the session's `PATH` folders after its own, and keeps looking for a minute after the display appears, as session start scripts import more. Reported by @Arianshabaani.
+
+- **Linux packages: the launcher opens Settings when it starts the agent** (follow-up of [#1955](https://github.com/ersinkoc/phonebox/pull/1955)): with the service off, PhoneBox from the applications menu starts the agent and then opens its settings page, as it already did while the service runs. The guide says when a saved port takes over, and to wait for the old agent to close after `pkill` before opening the launcher again.
+
+- **Shortcuts: the key editor follows a command into and out of mute, screens and phone mic**: picking or typing another command after one of these brings the on / off switch, state key and off action back at once (they came back only after a click on the key), and the caret stays in the command field while you type.
+
+- **AI quotas and CodexBar: no flash every 30 seconds** ([#1976](https://github.com/ersinkoc/phonebox/issues/1976)): the cards are drawn again only when something on them changed, instead of on every quota poll and every 30 s tick. On Safari (an iPad on the Browser Panel) the redraw showed as a flash. Reported by @Wesleycoo007.
+
+- **Settings: News feeds move up and down** ([#1967](https://github.com/ersinkoc/phonebox/issues/1967)): each feed has ▲ and ▼ buttons, so a feed added later can sit next to the ones in its category. The widget still shows headlines newest first. Requested by @jeffinyorktown.
+
+- **Android: safe graphics keep the GPU**: after the graphics driver crashes the app, safe graphics now first turn off only the blur, glass and filter effects and keep drawing on the GPU; drawing in software comes only if the app still crashes twice within 15 minutes with the effects off (choosing a mode again starts over). On a Galaxy Tab S6 Lite the effects alone were the crash, and software drawing had made each frame of the panel take about 250 ms; with the GPU it takes about 10.
+
+- **Android: the panel leaves the phone's auto-rotate setting alone** ([#1966](https://github.com/ersinkoc/phonebox/issues/1966)): the panel asks for landscape, portrait or "follow the phone" in the form that respects the phone's rotation lock, so a phone with auto-rotate off keeps it off and the panel stays in its orientation instead of turning with the sensor. Reported by @s1len7.
+
+- **Panel: no night screen before the first settings arrive**: on a phone that has never had settings, the default night schedule (00:30 to 07:30) no longer blacks out the panel for its first second, and new settings that turn the night screen off take effect at once instead of at the next tick. It took the first touches after midnight, which also broke the notification tests in CI.
+
+- **Camera widget: control this computer from its screen (Windows)**: a new option on the Camera widget, off by default, for this computer's screen with **Tap to enlarge** on. The enlarged screen plays as H.264 video (up to 1080p at 30 frames a second, decoded by the Android app itself for a delay of tens of milliseconds over Wi-Fi) and takes the mouse and keyboard: a tap clicks there, a joystick moves a precise pointer, with a click button you can hold to drag and a right-click button, two fingers zoom or scroll with a flick, and a bar sends keys, text and the clipboard both ways, and picks one display or all of them. The bar shows the frame rate, size and delay, and the quality follows the link: it steps down while the delay grows and back up once it is calm. The browser panel only shows the screen, as pictures. New for phones over Wi-Fi: `/api/camera/video`, `/api/camera/displays` and `/api/dictate/clipboard`, all under this option. The Android app asks for `WAKE_LOCK` (no prompt) only to hold a low-latency Wi-Fi lock while that video plays.
+
+- **Camera widget: the controlled screen arrives a frame or more sooner** ([#2021](https://github.com/ersinkoc/phonebox/pull/2021), thanks @rminzao): the Android app now gets its video as FLV, which sends each frame at once where an MP4 fragment waited for the next one, and NVENC (NVIDIA driver 610 or newer with a current ffmpeg) no longer keeps two finished frames back. Measured on a 4K display at 30 frames a second: about 33 ms less with any encoder, and about 95 ms less with NVENC.
+
+- **Shortcuts: mute, screens and phone mic keys keep no hidden state key or off action**: these keys read their on / off state from the computer, so choosing one in the key editor now clears a state key, off command and off arguments left from another command (the editor hides them, but the agent still used them), and saving drops them the same way. On Windows, a screen cover asked to close before its window was made stays closed.
+
 ## 0.11.7 — 2026-12-17
 
 **New widget:** Games, in the Computer category: the game in front on the computer with live FPS, frame times, play time and the computer's hardware, from the PhoneBox Games Tab collector.

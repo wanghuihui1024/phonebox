@@ -272,3 +272,14 @@ test('edits during a save and its reload stay dirty on top of the new server ver
   expect(second.display).toMatchObject({ theme: nextTheme, accent: '#225588', idleReturnSec: 45 });
   expect(second.version).not.toBe(first.version);
 });
+
+test('an Apply JSON copilot array becomes the default Copilot section', async ({ page }) => {
+  await page.goto('/settings/#general');
+  await page.waitForFunction(() => typeof cfg === 'object' && cfg !== null);
+  const copilot = await page.evaluate(() => {
+    cfg.copilot = [];
+    fillDefaults();
+    return { isArray: Array.isArray(cfg.copilot), value: { ...cfg.copilot } };
+  });
+  expect(copilot).toEqual({ isArray: false, value: { sessions: false, watchWsl: false, shareSessionTitles: false } });
+});

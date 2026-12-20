@@ -355,7 +355,12 @@ public static partial class ClaudeHook
         var ti = input.TryGetProperty("tool_input", out var t) && t.ValueKind == JsonValueKind.Object ? t : default;
         var cwd = (Str(input, "cwd") ?? "").Trim();
         var sessionId = Str(input, "session_id") ?? "";
-        var session = sessionPrefix is null ? null : sessions.Snapshot().FirstOrDefault(s => s.Id == sessionPrefix + sessionId);
+        // the hook's input carries no edition mark, so a WorkBuddy row is looked up across
+        // both editions' prefixes (CN first); any other prefix is matched as given,
+        // and a null prefix (Codex) has no rows to find
+        var session = sessionPrefix is null
+            ? null
+            : WorkBuddyEdition.FindSession(sessions.Snapshot(), sessionId, sessionPrefix);
         var project = session?.Name ?? ProjectName(cwd, homeDir);
         // A WorkBuddy session row holds its workspace name even while its Name is a chat title. Keep that
         // name on the card: if title sharing is switched off while the card waits, the title cannot be

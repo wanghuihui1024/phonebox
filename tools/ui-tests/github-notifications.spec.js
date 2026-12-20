@@ -49,7 +49,7 @@ for (const h of [3, 4, 5, 6]) {
     const layout = await page.evaluate(() => {
       const box = document.querySelector('.w-github');
       const bottom = box.getBoundingClientRect().bottom;
-      const lists = [...box.querySelectorAll('.gh-list')];
+      const lists = [...box.querySelectorAll('.gh-list')].filter((l) => !l.classList.contains('gh-commits'));
       const shown = (el) => el.offsetParent !== null;
       return {
         // the review requests and my pull requests (the last two lists) always show a row

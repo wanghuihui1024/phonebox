@@ -158,6 +158,71 @@ test('with Keep playing on, listening keeps playing after switching pages, shows
 });
 
 
+// The phone mic with a Bluetooth headset: when the app says the headset's call link came up or went down, the stream
+// goes on into a new audio output opened on the new way; while the link is up with "playback" latency, as a
+// low-latency output takes a fast path that cannot reach the link.
+test('when the headset call link comes or goes, listening goes on into a new output', async ({ page }) => {
+  await showListenPages(page, { keepPlaying: true });
+  await page.evaluate(() => {
+    const Real = window.AudioContext;
+    window.__outputs = [];
+    window.AudioContext = class extends Real {
+      constructor(options) { super(options); this.asked = options?.latencyHint ?? null; this.closed = false; window.__outputs.push(this); }
+      close() { this.closed = true; return super.close(); }
+    };
+  });
+  const outputs = () => page.evaluate(() => window.__outputs.map((o) => [o.asked, o.closed]));
+  await page.locator('section[data-id="deck"]').getByRole('button', { name: 'Listen', exact: true }).click();
+  await expect.poll(outputs).toEqual([[null, false]]);
+
+  await page.evaluate(() => dispatchEvent(new CustomEvent('pb-audio-route', { detail: { callLink: true } })));
+  await expect.poll(outputs).toEqual([[null, true], ['playback', false]]);
+  await page.evaluate(() => dispatchEvent(new CustomEvent('pb-audio-route', { detail: { callLink: false } })));
+  await expect.poll(outputs).toEqual([[null, true], ['playback', true], [null, false]]);
+  expect(await page.evaluate(() => window.__listen[0].signal?.aborted)).toBe(false);   // the same stream all along
+
+  // the app repeats the current state (every 10 s while the mic wants the link, and to a reloaded panel): no reopen
+  await page.evaluate(() => dispatchEvent(new CustomEvent('pb-audio-route', { detail: { callLink: false } })));
+  await page.waitForTimeout(800);
+  expect((await outputs()).length).toBe(3);
+
+  // not listening: nothing is opened
+  await page.locator('section[data-id="deck"]').getByRole('button', { name: 'Stop listening', exact: true }).click();
+  await page.evaluate(() => dispatchEvent(new CustomEvent('pb-audio-route', { detail: { callLink: true } })));
+  await page.waitForTimeout(800);
+  expect((await outputs()).length).toBe(3);
+});
+
+// A route change while the output is still starting (its resume() pending) must not swap the output under the start:
+// the start would take that for a stop and leave a player with no stream. It is caught up once the start finishes.
+test('a headset link that comes up while listening starts is caught up after the start', async ({ page }) => {
+  await showListenPages(page, { keepPlaying: true });
+  await page.evaluate(() => {
+    const Real = window.AudioContext;
+    window.__outputs = [];
+    window.AudioContext = class extends Real {
+      constructor(options) { super(options); this.asked = options?.latencyHint ?? null; this.closed = false; window.__outputs.push(this); }
+      resume() {
+        if (window.__outputs[0] !== this || window.__released) return super.resume();
+        return new Promise((done) => { window.__release = () => { window.__released = true; done(super.resume()); }; });
+      }
+      close() { this.closed = true; return super.close(); }
+    };
+  });
+  const outputs = () => page.evaluate(() => window.__outputs.map((o) => [o.asked, o.closed]));
+  await page.locator('section[data-id="deck"]').getByRole('button', { name: 'Listen', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => typeof window.__release)).toBe('function');
+  await page.evaluate(() => dispatchEvent(new CustomEvent('pb-audio-route', { detail: { callLink: true } })));
+  await page.waitForTimeout(800);   // past the reopen's half-second wait: nothing is swapped while starting
+  expect(await outputs()).toEqual([[null, false]]);
+
+  await page.evaluate(() => window.__release());
+  await expect.poll(outputs).toEqual([[null, true], ['playback', false]]);
+  await expect.poll(() => page.evaluate(() => window.__listen.length)).toBe(1);
+  expect(await page.evaluate(() => window.__listen[0].signal?.aborted)).toBe(false);
+  await expect(page.locator('section[data-id="deck"]').getByRole('button', { name: 'Stop listening', exact: true })).toBeVisible();
+});
+
 test('by default (Keep playing off), switching pages still stops listening', async ({ page }) => {
   await showListenPages(page, {});
   await page.locator('section[data-id="deck"]').getByRole('button', { name: 'Listen', exact: true }).click();

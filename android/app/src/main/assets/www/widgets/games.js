@@ -1,4 +1,4 @@
-import { D, ago, gpusOf, h, haptic, r1, t } from '../main.js';
+import { D, ago, degText, gpusOf, h, haptic, r1, t } from '../main.js';
 import { W } from '../registry.js';
 import { gameInitials } from './steam-library.js';
 
@@ -58,16 +58,16 @@ const pickImg = (game, coversOn) => {
   return coversOn && imgOk(game.img) ? game.img : icon;
 };
 
-function coverEl(game, coversOn) {
-  const wrap = h('div', 'gm-cover', h('span', 'gm-initials', gameInitials(game.name)));
-  const src = pickImg(game, coversOn);
+/** A game's picture over its initials, which stay when there is none or it fails to load. */
+function artEl(tag, cls, name, src, failed) {
+  const wrap = h(tag, cls, h('span', 'gm-initials', gameInitials(name)));
   if (src) {
     const img = h('img', 'gm-art');
     img.alt = '';
     img.decoding = 'async';
     img.loading = 'lazy';
     img.addEventListener('load', () => wrap.classList.add('has-art'), { once: true });
-    img.addEventListener('error', () => img.remove(), { once: true });
+    img.addEventListener('error', () => { img.remove(); failed(); }, { once: true });
     img.src = src;
     wrap.append(img);
   }
@@ -148,6 +148,17 @@ W.games = {
     let seenT = null, seenAt = 0;   // when this device first saw the current payload (the PC clock may differ)
     let lastKey = '';
 
+    // Every pc sample, about one a second, rebuilds the widget. A new picture starts empty and fades in, so the pictures
+    // on the screen keep their elements from one paint to the next; one that failed is tried again, as a new element.
+    let pics = new Map(), lastPics = pics;
+    const art = (tag, cls, name, game) => {
+      const src = pickImg(game, coversOn), key = JSON.stringify([cls, name, src]);
+      const el = lastPics.get(key) || artEl(tag, cls, name, src, () => { pics.delete(key); lastPics.delete(key); });
+      pics.set(key, el);
+      return el;
+    };
+    const cover = (game) => art('div', 'gm-cover', game.name, game);
+
     const root = h('div', 'gm-root');
     box.append(h('div', 'w-title', o.title || t('w.games.title')), root);
 
@@ -178,7 +189,7 @@ W.games = {
       const gcol = h('div', 'gm-sys-group');
       gcol.append(h('div', 'gm-lbl', `GPU${gpu?.name ? ' · ' + gpu.name.replace(/NVIDIA |GeForce |Laptop GPU/g, '').trim() : ''}`));
       gcol.append(meter(t('w.games.load'), gpu?.util, 100, gpu?.util != null ? `${Math.round(gpu.util)}%` : null));
-      gcol.append(meter(t('w.games.temp'), gpu?.temp, gpu?.tempMax || 95, gpu?.temp != null ? `${Math.round(gpu.temp)} °C` : null,
+      gcol.append(meter(t('w.games.temp'), gpu?.temp, gpu?.tempMax || 95, gpu?.temp != null ? degText(gpu.temp, true) : null,
         gpu?.temp >= 85 ? '#f87171' : gpu?.temp >= 75 ? '#fbbf24' : '#4ade80'));
       gcol.append(meter('VRAM', gpu?.vramUsed, gpu?.vramTotal || 1, gpu?.vramUsed != null ? `${nf1.format(gpu.vramUsed)}/${gpu.vramTotal ? Math.round(gpu.vramTotal) : '?'} GB` : null));
       if (live?.gpu != null) gcol.append(meter(t('w.games.game'), live.gpu, 100, `${Math.round(live.gpu)}%`));
@@ -263,17 +274,7 @@ W.games = {
         const row = h('button', 'gm-trow');
         row.type = 'button';
         row.dataset.fk = 'game:' + g.n;
-        const thumb = h('span', 'gm-thumb', h('span', 'gm-initials', gameInitials(g.n)));
-        const src = pickImg(g, coversOn);
-        if (src) {
-          const img = h('img', 'gm-art');
-          img.alt = '';
-          img.decoding = 'async';
-          img.loading = 'lazy';
-          img.addEventListener('error', () => img.remove(), { once: true });
-          img.src = src;
-          thumb.append(img);
-        }
+        const thumb = art('span', 'gm-thumb', g.n, g);
         const bar = h('i');
         bar.style.width = `${Math.min(100, sec / top * 100)}%`;
         row.append(thumb,
@@ -326,6 +327,8 @@ W.games = {
       const scrolls = [...root.querySelectorAll('.gm-trows,.gm-sessions,.gm-sys,.gm-body')].map((el) => [el.className, el.scrollTop]);
       const focusKey = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset?.fk : null;
       root.replaceChildren();
+      lastPics = pics;
+      pics = new Map();
       if (!d) {
         root.append(h('div', 'gm-note', t('w.games.noCollector')));
         return;
@@ -352,7 +355,7 @@ W.games = {
       const body = h('div', 'gm-body');
       if (live && shownGame) {
         const a = h('div', 'gm-col gm-id');
-        a.append(coverEl(shownGame, coversOn), h('div', 'gm-name', shownGame.name));
+        a.append(cover(shownGame), h('div', 'gm-name', shownGame.name));
         const tags = h('div', 'gm-tags');
         if (shownGame.store) tags.append(h('span', 'gm-tag', shownGame.store));
         if (liveData.api) tags.append(h('span', 'gm-tag', liveData.api));
@@ -398,7 +401,7 @@ W.games = {
         const last = cleanSession(d.last) || (Array.isArray(d.recent) ? d.recent.map(cleanSession).filter(Boolean)[0] : null);
         if (last) {
           const lastGame = { name: last.n, img: last.img, icon: d.last ? (typeof d.lastIcon === 'string' ? d.lastIcon : '') : last.icon };
-          a.append(h('div', 'gm-lbl gm-accent', t('w.games.lastSession')), coverEl(lastGame, coversOn), h('div', 'gm-name', last.n));
+          a.append(h('div', 'gm-lbl gm-accent', t('w.games.lastSession')), cover(lastGame), h('div', 'gm-name', last.n));
           const ls = h('div', 'gm-sub'); ls.append(h('b', null, hm(last.sec)), ' · ' + (last.start ? ago(last.start) : '')); a.append(ls);
           if (last.avg) { const la = h('div', 'gm-sub'); la.append(t('w.games.avgFps') + ' '); la.append(h('b', null, `${Math.round(last.avg)} fps`)); if (last.low1) la.append(` · 1% low ${Math.round(last.low1)}`); a.append(la); }
         } else if (!bgOnly) {

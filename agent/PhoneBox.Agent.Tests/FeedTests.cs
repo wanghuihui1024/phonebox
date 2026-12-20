@@ -190,6 +190,29 @@ public sealed class FeedParserTests
     [InlineData("31 Foo 2026 10:00 GMT")]
     [InlineData("31 Feb 2026 10:00 GMT")]
     public void UnreadableDatesAreZero(string raw) => Assert.Equal(0, FeedParser.ParseDate(raw));
+
+    [Fact]
+    public void ADateInNonAsciiDigitsDoesNotDropTheFeed()
+    {
+        // \d matched these too, then int.Parse threw
+        var items = Parse("<rss><channel>"
+            + "<item><title>a</title><link>https://example.com/a</link><pubDate>Mon, \u0661\u0666 Nov 2026 09:30:00 GMT</pubDate></item>"
+            + "<item><title>b</title><link>https://example.com/b</link><pubDate>Mon, 16 Nov 2026 09:30:00 GMT</pubDate></item>"
+            + "</channel></rss>");
+        Assert.Equal(2, items.Count);
+        Assert.Equal(0, items[0].Published);
+    }
+
+    [Theory]
+    [InlineData("Mon, 16 Nov 2026 09:30:\u0660\u0660 +05:30")]
+    [InlineData("Mon, 16 Nov 2026 09:30:00 +\u0660\u0665:30")]
+    public void NonAsciiDigitsAnywhereGiveNoDate(string raw) => Assert.Equal(0, FeedParser.ParseDate(raw));
+
+    [Theory]
+    [InlineData("Mon, 16 Nov 2026 09:30:00 +05:30", "2026-11-16T04:00:00Z")]
+    [InlineData("Mon, 16 Nov 2026 09:30:00 -03:00", "2026-11-16T12:30:00Z")]
+    public void DatesWithAColonInTheOffset(string raw, string utc) =>
+        Assert.Equal(DateTimeOffset.Parse(utc, System.Globalization.CultureInfo.InvariantCulture).ToUnixTimeMilliseconds(), FeedParser.ParseDate(raw));
 }
 
 public sealed class FeedHttpTests

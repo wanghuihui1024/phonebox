@@ -96,10 +96,10 @@ public sealed partial class BatteryMonitor
     }
 
     /// <summary>
-    /// Tells two devices of the same model apart: the same Sonix device on two receivers has the same name, and
+    /// Tells two devices of the same model apart: the same keyboard (or mouse) seen twice has the same name, and
     /// the merge that follows would keep only one of them.
     /// </summary>
-    internal static void DisambiguateSonixNames(List<DeviceBattery> readings)
+    internal static void DisambiguateDeviceNames(List<DeviceBattery> readings)
     {
         var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < readings.Count; i++)
@@ -284,7 +284,7 @@ public sealed partial class BatteryMonitor
 
         // Two keyboards of the same model have the same name: they are told apart, so that the merge below keeps
         // both of them.
-        DisambiguateSonixNames(readings);
+        DisambiguateDeviceNames(readings);
         return (MergeRazerIntoBluetooth([], readings), lastError);
     }
 

@@ -30,7 +30,63 @@ class SafeGraphicsTest {
         assertTrue(d.safe)
         assertTrue(d.tellUser)
         assertTrue(d.state.tripped)
+        assertEquals(now, d.state.trippedAtMs)
         assertEquals(Mode.AUTO, d.state.mode)
+        // the first step only turns the effects off: the WebView keeps drawing on the GPU
+        assertFalse(d.software)
+        assertFalse(d.state.software)
+    }
+
+    @Test
+    fun twoMoreCrashesWithTheEffectsOffDrawInSoftware() {
+        val tripped = SafeGraphics.decide(State(), listOf(nativeCrash(3), nativeCrash(4)), now, app).state
+        val later = now + 10 * minute
+        val newer = listOf(ExitRecord(later - minute, SafeGraphics.REASON_CRASH_NATIVE, app),
+            ExitRecord(later - 2 * minute, SafeGraphics.REASON_CRASH_NATIVE, app), nativeCrash(3), nativeCrash(4))
+        val d = SafeGraphics.decide(tripped, newer, later, app)
+        assertTrue(d.safe)
+        assertTrue(d.software)
+        assertTrue(d.tellUser)
+        assertTrue(d.state.software)
+        // and it stays there, saying nothing more, without the history
+        assertFalse(SafeGraphics.needsHistory(d.state))
+        val after = SafeGraphics.decide(d.state, emptyList(), later + 24 * 60 * minute, app)
+        assertTrue(after.software)
+        assertFalse(after.tellUser)
+        assertTrue(SafeGraphics.isSoftware(after.state))
+    }
+
+    @Test
+    fun theCrashesThatTurnedTheEffectsOffDoNotAlsoTurnOnSoftware() {
+        val tripped = SafeGraphics.decide(State(), listOf(nativeCrash(1), nativeCrash(2)), now, app).state
+        // the next launch still sees the same two crashes in the window
+        val d = SafeGraphics.decide(tripped, listOf(nativeCrash(1), nativeCrash(2)), now + minute, app)
+        assertTrue(d.safe)
+        assertFalse(d.software)
+        assertFalse(d.tellUser)
+        // one new crash is not enough
+        val one = listOf(ExitRecord(now + minute, SafeGraphics.REASON_CRASH_NATIVE, app), nativeCrash(1), nativeCrash(2))
+        assertFalse(SafeGraphics.decide(tripped, one, now + 2 * minute, app).software)
+    }
+
+    @Test
+    fun safeAlsoGoesToSoftwareAfterCrashesSinceItWasChosen() {
+        val chosen = SafeGraphics.choose(Mode.SAFE, now)
+        assertFalse(SafeGraphics.decide(chosen, listOf(nativeCrash(1), nativeCrash(2)), now + minute, app).software)
+        val newer = listOf(ExitRecord(now + minute, SafeGraphics.REASON_CRASH_NATIVE, app), ExitRecord(now + 2 * minute, SafeGraphics.REASON_CRASH_NATIVE, app))
+        val d = SafeGraphics.decide(chosen, newer, now + 3 * minute, app)
+        assertTrue(d.safe)
+        assertTrue(d.software)
+        assertTrue(d.tellUser)
+    }
+
+    @Test
+    fun choosingAModeAgainTriesTheGpuAgain() {
+        val software = State(Mode.AUTO, tripped = true, trippedAtMs = now, software = true)
+        assertTrue(SafeGraphics.isSoftware(software))
+        for (mode in Mode.values()) assertFalse(SafeGraphics.isSoftware(SafeGraphics.choose(mode, now)))
+        // a kept software step means nothing once the owner picks Hardware
+        assertFalse(SafeGraphics.decide(software.copy(mode = Mode.HARDWARE), emptyList(), now, app).software)
     }
 
     @Test
@@ -89,6 +145,7 @@ class SafeGraphicsTest {
     fun safeIsAlwaysSafeAndSaysNothing() {
         val d = SafeGraphics.decide(State(Mode.SAFE), emptyList(), now, app)
         assertTrue(d.safe)
+        assertFalse(d.software)
         assertFalse(d.tellUser)
     }
 
@@ -126,11 +183,13 @@ class SafeGraphicsTest {
     }
 
     @Test
-    fun theExitHistoryIsOnlyReadWhenAutomaticCouldStillSwitch() {
+    fun theExitHistoryIsOnlyReadWhileAStepCanStillBeTaken() {
         assertTrue(SafeGraphics.needsHistory(State()))
-        assertFalse(SafeGraphics.needsHistory(State(Mode.AUTO, tripped = true)))
+        assertTrue(SafeGraphics.needsHistory(State(Mode.AUTO, tripped = true)))
+        assertTrue(SafeGraphics.needsHistory(State(Mode.SAFE)))
+        assertFalse(SafeGraphics.needsHistory(State(Mode.AUTO, tripped = true, software = true)))
+        assertFalse(SafeGraphics.needsHistory(State(Mode.SAFE, software = true)))
         assertFalse(SafeGraphics.needsHistory(State(Mode.HARDWARE)))
-        assertFalse(SafeGraphics.needsHistory(State(Mode.SAFE)))
     }
 
     @Test
@@ -143,8 +202,9 @@ class SafeGraphicsTest {
 
     @Test
     fun thePageReadsTheStateAsJson() {
-        assertEquals("""{"mode":"auto","safe":false,"tripped":false}""", SafeGraphics.json(State(), false))
-        assertEquals("""{"mode":"auto","safe":true,"tripped":true}""", SafeGraphics.json(State(Mode.AUTO, true), true))
-        assertEquals("""{"mode":"hardware","safe":false,"tripped":false}""", SafeGraphics.json(State(Mode.HARDWARE), false))
+        assertEquals("""{"mode":"auto","safe":false,"software":false,"tripped":false}""", SafeGraphics.json(State(), false))
+        assertEquals("""{"mode":"auto","safe":true,"software":false,"tripped":true}""", SafeGraphics.json(State(Mode.AUTO, true), true))
+        assertEquals("""{"mode":"auto","safe":true,"software":true,"tripped":true}""", SafeGraphics.json(State(Mode.AUTO, true, software = true), true, true))
+        assertEquals("""{"mode":"hardware","safe":false,"software":false,"tripped":false}""", SafeGraphics.json(State(Mode.HARDWARE), false))
     }
 }

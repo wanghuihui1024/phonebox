@@ -103,3 +103,29 @@ test('CodexBar has the same list layout', async ({ page }) => {
   await expect(page.locator('.w-codexbar .q-list')).toHaveCount(1);
   await expect(cards(page)).toHaveCount(3);
 });
+
+test('a quota update with the same figures keeps the cards on screen instead of drawing them again (#1976)', async ({ page }) => {
+  await page.setViewportSize({ width: 780, height: 360 });
+  await panel(page, 'codexbar', { providers: ['zai'], rotate: false });
+  const card = page.locator('.w-codexbar .q-card:not(.q-overview-card)').first();
+  await expect(card).toBeVisible();
+  // a mark on the element itself, not an attribute (an attribute would change the HTML that is compared)
+  await card.evaluate((el) => { window.__kept = el; });
+  const kept = () => page.evaluate(() => !!window.__kept && window.__kept.isConnected);
+  // the same data again, as the 30 s poll brings it: the card stays the same element
+  await page.evaluate(async (q) => {
+    const { D, emit } = await import('/panel/main.js');
+    D.quotas = JSON.parse(JSON.stringify(q));
+    emit('quotas');
+  }, QUOTAS);
+  expect(await kept()).toBe(true);
+  // a changed figure draws the card again
+  await page.evaluate(async (q) => {
+    const { D, emit } = await import('/panel/main.js');
+    const next = JSON.parse(JSON.stringify(q));
+    next.providers[0].limits[0].percent = 90;
+    D.quotas = next;
+    emit('quotas');
+  }, QUOTAS);
+  await expect.poll(kept).toBe(false);
+});

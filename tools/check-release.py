@@ -73,7 +73,7 @@ def check_languages():
     packs = {p.name for p in www.glob('locale-*.js')}
     assert packs
     for page in (www / 'index.html', agent / 'settings.html'):
-        loaded = re.findall(r'<script src="(?:\.\./panel/)?(locale-[\w-]+\.js)">', page.read_text(encoding='utf-8'))
+        loaded = re.findall(r'<script (?:defer )?src="(?:\.\./panel/)?(locale-[\w-]+\.js)">', page.read_text(encoding='utf-8'))
         assert len(loaded) == len(set(loaded)) and set(loaded) == packs, page
 
     # Machine-translated packs once carried English left-overs and raw bytes (#358): "ясне" + "weather condition",

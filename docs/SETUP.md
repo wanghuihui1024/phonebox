@@ -170,8 +170,23 @@ Update a portable copy manually. Wi-Fi pairing below works without Android USB d
      app over USB also asks for a confirmation on the phone (on some versions for updates too), and the install is
      cancelled (`INSTALL_FAILED_USER_RESTRICTED`) if nobody answers it in time.
 
-  Setup installs the app, or use *Settings › General › Install the phone app* later. Then the phone wakes up and
-  opens the panel whenever it is plugged in.
+  4. **Trust the phone on the computer.** The first time a phone is plugged in, the settings page shows *A phone on USB
+     is waiting for you to trust it* at the top, and **Settings › General › Phone connection** lists it with **Trust**
+     and **Ignore device** (Windows also shows a notification from the tray icon; macOS and Linux a desktop
+     notification where there is one). Until you click **Trust**, PhoneBox leaves that phone alone: it reads no key from
+     it, sets up no tunnel and writes nothing to it. *Allow USB debugging?* is asked on the phone, so it says nothing
+     about whose phone it is; this question is asked on the computer. Trust only your own phone: a trusted phone gets
+     the panel and the Wi-Fi pairing data. The phone chosen under **Phone to use** counts as trusted. **Ignore device**
+     puts it with the *Ignored USB devices*. A phone trusted once stays trusted under its USB serial; to take it back,
+     remove the serial from `trustedUsbSerials` in `config.json`.
+
+     The first start after updating from a version without this question trusts the phones the agent already used
+     (the USB phones it had a key from, the one under **Phone to use** and the phones remembered for Wi-Fi ADB), and a
+     phone that is on the cable during the first two minutes after the update, so nothing changes for a phone that
+     stays plugged in. A phone plugged in later is asked about.
+
+  Setup installs the app, or use *Settings › General › Install the phone app* later. Once the phone is trusted, it
+  wakes up and opens the panel whenever it is plugged in.
 - **Over Wi-Fi only**, with no developer options or adb: install the APK from the
   [release page](https://github.com/ersinkoc/phonebox/releases/latest) on the phone. Then on the computer turn on
   *Settings › General › Wi-Fi & Tailscale*, click **Pair a phone over Wi-Fi** and scan the QR code (see
@@ -181,7 +196,8 @@ The settings are at <http://127.0.0.1:8765>, on Windows also from the tray icon.
 
 **Setup guide.** On a computer that no phone has connected to yet and whose pages are still the ones PhoneBox ships,
 **Settings › Pages** opens with a **Set up PhoneBox** card above the page tabs. Step 1 shows the USB state live (the three
-phone-side steps above, *Tap Allow on the phone*, *Install the phone app*) or turns on Wi-Fi pairing for you: after you
+phone-side steps above, *Tap Allow on the phone*, *Install the phone app*, and **Trust** for a phone that waits for it)
+or turns on Wi-Fi pairing for you: after you
 confirm, it switches Wi-Fi on, saves, restarts the agent for a moment and opens the pairing codes when the page comes back.
 Step 2 picks a look (a short list of pages built from the templates) and your city for the weather; step 3 saves and shows
 the first page on the phone. **Skip** hides the card for this browser tab, **Don't show again** for good, and the
@@ -208,7 +224,11 @@ saved one. When the port is taken and the agent can't start to show its settings
 
 - **Manual download**: the [release](https://github.com/ersinkoc/phonebox/releases/latest) has the signed Android
   APK and agents for Windows x64/ARM64, Linux x64/ARM64 and macOS Apple silicon/Intel, with SHA-256 checksums and build
-  provenance. Unzip the agent and run it. It can update itself only from the install folder in the table above. On a Mac,
+  provenance. Unzip the agent and run it. On Linux, take the `.tar.gz` instead: it unpacks with the agent ready to run
+  (`tar -xzf PhoneBoxAgent-<version>-linux-x64.tar.gz`), while the agent from the zip needs `chmod +x PhoneBoxAgent` first.
+  Linux also has a `.deb` and an `.rpm` that your package manager installs and updates (see
+  [Linux packages](GUIDE.md#linux-packages-deb-and-rpm)).
+  It can update itself only from the install folder in the table above. On a Mac,
   the `.dmg` holds `PhoneBox.app`: drag it to Applications (or `~/Applications`) and open it. It has no window; the settings
   are at http://127.0.0.1:8765. If you installed with `setup.sh`, that agent is already running and holds the port, so first quit it
   and run `launchctl unload ~/Library/LaunchAgents/net.oxog.phonebox.agent.plist` (otherwise opening the app only reopens its settings,
@@ -507,6 +527,23 @@ the phone (`adb push PhoneBox-<version>.apk /sdcard/Download/`, with `-s <serial
 than one device is connected), check it against the release's
 `SHA256SUMS-<version>.txt`, and install it
 from the phone's file manager.
+</details>
+
+<details><summary><b>The phone only charges after the computer is switched on, until I plug the cable in again.</b></summary>
+
+Some computers cut the power of their USB ports when they are off. At the next start the port has power again well before
+Windows, macOS or Linux answers on it; after about 5 seconds without an answer the phone takes the port for a wall
+charger, and stays with that ([#1825](https://github.com/ersinkoc/phonebox/issues/1825)). Turn on **Settings › General ›
+Phone connection › Reconnect the phone when the computer starts** (off by default, a phone with USB-C and Android 9 or later).
+
+The agent then keeps a small script on the phone, started over adb each time the phone connects on the cable. When a port
+looked like a computer for a few seconds and then like a charger, the script makes the phone detect it again, as a replug
+would, every 20 seconds or so for about 5 minutes; the screen may light up meanwhile. A wall charger, or a computer you
+switch off, does not set it off. A port that only charges but answers like a computer for its first seconds does (some
+car ports, power banks, monitors and USB-A chargers): it refuses the swap, so nothing else changes, but the phone stops
+charging for a few seconds at each try, up to 15 times. After a restart of the phone the script is gone until the phone
+has connected once. It writes what it does to `/data/local/tmp/phonebox-usb.log` on the phone (times and states only).
+Tried on a Pixel 6 with Android 17.
 </details>
 
 <details><summary><b>The phone keeps dropping off USB.</b></summary>

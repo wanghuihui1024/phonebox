@@ -14,6 +14,8 @@ internal static class MediaAppName
         if (l.Contains("spotify")) return "Spotify";
         if (l.Contains("chrome")) return "Chrome";
         if (l.Contains("firefox") || l.Contains("308046b0af4a39cb")) return "Firefox";
+        // Zen, built on Firefox, reports a hash of its install folder too: F0DC299D809B9700 for the default one (#2017)
+        if (l.Contains("f0dc299d809b9700") || l is "zen" or "zen.exe" || l.EndsWith("\\zen.exe")) return "Zen";
         if (l.Contains("msedge")) return "Edge";
         if (l.Contains("zune") || l.Contains("media")) return "Media Player";
         if (l.Contains("vlc")) return "VLC";

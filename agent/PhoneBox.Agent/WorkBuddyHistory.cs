@@ -7,7 +7,7 @@ namespace PhoneBox.Agent;
 /// like a live session's, a server-normalized status, the last-activity time and the title switch's word.
 /// No cwd, no workspace path, no prompt text, no updatedAt — the field that would let a later sort silently
 /// order by a bookkeeping timestamp instead of when the chat last did anything.</summary>
-/// <param name="Id">"workbuddy:" + the session id, the same shape a live row carries so the phone can dedupe.</param>
+/// <param name="Id">The edition's id prefix ("workbuddy:" / "workbuddy-ai:") + the session id, the same shape a live row carries so the phone can dedupe.</param>
 /// <param name="Status">One of completed | failed | stopped | unfinished | unknown. Never "busy": the live
 /// transition code keys on that word and a history row must not trip it.</param>
 /// <param name="Since">last_activity_at as server epoch ms, the clock the phone draws relative time against.</param>
@@ -41,6 +41,14 @@ public static class WorkBuddyHistory
 {
     /// <summary>Page size is a constant, never a query parameter: a ?limit= would make this a dump endpoint.</summary>
     internal const int PageSize = 20;
+
+    /// <summary>The edition prefix a prefixed row id carries, or the CN prefix when the id
+    /// carries none (the bare shape). The merged history endpoint uses this to turn a
+    /// display id back into the cursor shape its store pages under.</summary>
+    internal static string PrefixOf(string id) =>
+        id.StartsWith(WorkBuddyEdition.Global.IdPrefix, StringComparison.Ordinal)
+            ? WorkBuddyEdition.Global.IdPrefix
+            : WorkBuddyEdition.Cn.IdPrefix;
 
     private const int CacheSeconds = 45;
     // the windows are fixed; anything else is a parameter error, not a silent fallback to the default
@@ -85,8 +93,9 @@ public static class WorkBuddyHistory
     public static WorkBuddyHistoryResult Read(
         string? window, long? beforeMs, string? beforeId,
         bool enabled, bool titles, string? homeDir = null, long? nowMs = null,
-        long? capturedGeneration = null)
+        long? capturedGeneration = null, WorkBuddyEdition? edition = null)
     {
+        edition ??= WorkBuddyEdition.Cn;
         var now = nowMs ?? Now();
 
         // Capture the generation before the enabled check. When the caller has already read the Sessions
@@ -109,8 +118,8 @@ public static class WorkBuddyHistory
         // could have minted: refusing an unusable id keeps this endpoint from naming another session.
         if (beforeId is { } bid && !WorkBuddyIds.Usable(bid)) return WorkBuddyHistoryResult.Invalid(now);
 
-        var stamp = WorkBuddyDb.Stamp(homeDir);
-        var key = (homeDir ?? "") + "|" + window + "|" + beforeMs + "|" + beforeId + "|" + titles;
+        var stamp = WorkBuddyDb.Stamp(homeDir, edition);
+        var key = edition.Id + "|" + (homeDir ?? "") + "|" + window + "|" + beforeMs + "|" + beforeId + "|" + titles;
         lock (Gate)
         {
             if (Cache.TryGetValue(key, out var hit)
@@ -121,14 +130,14 @@ public static class WorkBuddyHistory
         OnGenerationCaptured?.Invoke();
 
         WorkBuddyHistoryResult result;
-        using var con = WorkBuddyDb.Open(homeDir, 5, out var why);
+        using var con = WorkBuddyDb.Open(homeDir, 5, out var why, edition);
         if (con is null)
         {
             result = WorkBuddyHistoryResult.Unavailable(now);
         }
         else
         {
-            result = Query(con, window!, span, beforeMs, beforeId, titles, now);
+            result = Query(con, window!, span, beforeMs, beforeId, titles, now, edition);
         }
 
         // Only successful reads are cached. Caching Unavailable would pin a transient lock or a busy
@@ -157,8 +166,9 @@ public static class WorkBuddyHistory
 
     private static WorkBuddyHistoryResult Query(
         SqliteConnection con, string window, long span, long? beforeMs, string? beforeId,
-        bool titles, long now)
+        bool titles, long now, WorkBuddyEdition? edition = null)
     {
+        edition ??= WorkBuddyEdition.Cn;
         // A store without is_playground is a perfectly good store: this reader never filters on it.
         var schema = WorkBuddyDb.Probe(con, "sessions",
             "id", "status", "last_activity_at", "deleted_at");
@@ -168,7 +178,9 @@ public static class WorkBuddyHistory
         var hasTitle = WorkBuddyDb.Probe(con, "sessions", "title").Usable;
 
         var cutoff = span < 0 ? long.MinValue : now - span;
-        var windowWhere = "COALESCE(deleted_at, 0) <= 0 AND last_activity_at >= $cutoff";
+        // a NULL id is no session anyone can open: it is left out in the SQL, before LIMIT, so it can
+        // neither take one of the page's slots nor count towards the total the phone pages against
+        var windowWhere = "id IS NOT NULL AND COALESCE(deleted_at, 0) <= 0 AND last_activity_at >= $cutoff";
         var where = windowWhere;
         if (beforeMs.HasValue)
             where += " AND (last_activity_at < $beforeMs OR (last_activity_at = $beforeMs AND id < $beforeId))";
@@ -204,7 +216,7 @@ public static class WorkBuddyHistory
                     var since = reader.GetInt64(2);
                     string? title = null;
                     if (titles && hasTitle && !reader.IsDBNull(3)) title = Clip(reader.GetString(3));
-                    rows.Add(new WorkBuddyHistoryRow("workbuddy:" + id, status, since, title));
+                    rows.Add(new WorkBuddyHistoryRow(edition.IdPrefix + id, status, since, title));
                 }
             } // reader is closed before the COUNT runs on the same connection
 
@@ -222,7 +234,10 @@ public static class WorkBuddyHistory
             string? next = null;
             if (rows.Count > PageSize)
             {
-                next = "m:" + rows[PageSize - 1].Since + ":" + rows[PageSize - 1].Id["workbuddy:".Length..];
+                // the cursor's id is the prefix-stripped session id: the bound the
+                // next page resumes under is the same shape the store filed it under
+                var last = rows[PageSize - 1].Id[edition.IdPrefix.Length..];
+                next = "m:" + rows[PageSize - 1].Since + ":" + last;
                 rows.RemoveAt(PageSize);
             }
             return new WorkBuddyHistoryResult(true, true, now, total, rows, next, false);

@@ -10,6 +10,9 @@ namespace PhoneBox.Agent;
 /// </summary>
 public static class Shortcuts
 {
+    /// <summary>Keys that read their on / off state from the computer: always on / off keys, with no state key or off action.</summary>
+    public static bool HasOwnState(string? cmd) => cmd is "builtin:mute" or "builtin:screens" or PhoneDevices.MicCmd;
+
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Remembered = new();
 
     /// <summary>
@@ -56,7 +59,7 @@ public static class Shortcuts
         var on = State(sc, push, audio) ?? false;
         var target = on && (sc.OffCmd ?? sc.OffArgs) is not null ? new Shortcut { Label = sc.Label, Cmd = sc.OffCmd ?? sc.Cmd, Args = sc.OffArgs, Cwd = sc.Cwd, Steps = sc.OffCmd is null ? sc.Steps : null, SubPage = sc.SubPage } : sc;
         var err = Execute(target, log, cfg, depth, push, audio);
-        if (err is null && sc.StateKey is null && sc.Cmd is not ("builtin:mute" or "builtin:screens" or PhoneDevices.MicCmd)) Remembered[sc.Id] = !on;
+        if (err is null && sc.StateKey is null && !HasOwnState(sc.Cmd)) Remembered[sc.Id] = !on;
         return err;
     }
 

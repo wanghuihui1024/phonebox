@@ -67,8 +67,9 @@ test('the card shows the task today, month, all time and its models with units',
   await page.locator('button.sess').click();
   await expect(page.locator('.wb-usage')).toBeVisible();
 
-  // only the bare sid goes to the agent — never the session row's other fields
-  expect(await page.evaluate(() => window.__usageIds)).toContain('plan-1234');
+  // the id goes to the agent with its edition prefix ("workbuddy:"),
+  // and nothing else of the session row rides along
+  expect(await page.evaluate(() => window.__usageIds)).toContain('workbuddy:plan-1234');
 
   const card = page.locator('.wb-usage');
   await expect(card).toBeVisible();
