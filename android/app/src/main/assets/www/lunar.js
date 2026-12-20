@@ -1,4 +1,4 @@
-// Chinese lunar date and the day's 宜 / 忌, for the clock's date line.
+// Chinese lunar date and the day's 宜 / 忌, for the clock: the lunar date beside the date, the works under it.
 //
 // The lunar date comes from the browser's own Chinese calendar (`Intl` with `zh-CN-u-ca-chinese`): `relatedYear` is the
 // Gregorian year the lunar year started in, `yearName` its 干支 (丙午) and `month` the lunar month, leap months
@@ -45,7 +45,7 @@ const JIE = [
 ];
 
 let lunarFormat = null;
-let dayCache = { key: '', line: '' };
+let dayCache = { key: '', day: null };
 const jieCache = new Map();
 
 function dayName(n) {
@@ -131,22 +131,24 @@ function almanac(date) {
   return { ...lunar, value, yi: works.yi.slice(0, 3), ji: works.ji.slice(0, 3) };
 }
 
-// one line for the clock, computed once a day: 农历丙午年冬月初九 · 除日 · 宜 疗病·扫舍·除服 · 忌 出行·嫁娶·求财
-// A clock half the panel's width has no room for all of that beside the date, so `short` drops the day's 建除 value and
-// keeps two works on each side: 农历丙午年冬月初九 宜 疗病·扫舍 忌 出行·嫁娶
-export function lunarLine(date = new Date(), short = false) {
-  const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}${short ? 's' : ''}`;
-  if (dayCache.key === key) return dayCache.line;
-  const today = almanac(date);
-  let line = '';
-  if (today) {
-    const day = `农历${today.year}${today.month}${today.day}`;
-    line = short
-      ? `${day}·${today.value}日 宜 ${today.yi.slice(0, 2).join('·')} 忌 ${today.ji.slice(0, 2).join('·')}`
-      : `${day} · ${today.value}日 · 宜 ${today.yi.join('·')} · 忌 ${today.ji.join('·')}`;
+// the clock's lunar parts, computed once a day: 农历丙午年冬月初九 beside the date, then the day's 建除 value with the
+// works it suits and spoils on lines of their own under it — 除日 / 宜 疗病·扫舍·除服 / 忌 出行·嫁娶·求财.
+// Three works each fit on a line of the widget's width where a line beside the date had room for two.
+export function lunarDay(date = new Date()) {
+  const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+  if (dayCache.key !== key) {
+    const today = almanac(date);
+    dayCache = { key, day: null };
+    if (today) {
+      dayCache.day = {
+        date: `农历${today.year}${today.month}${today.day}`,
+        value: `${today.value}日`,
+        yi: today.yi,
+        ji: today.ji,
+      };
+    }
   }
-  dayCache = { key, line };
-  return line;
+  return dayCache.day;
 }
 
 export { almanac, dayCycle, lunarDate, monthBranch };

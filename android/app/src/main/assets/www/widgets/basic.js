@@ -3,7 +3,7 @@ import { W } from '../registry.js';
 import { weekStartDay } from './time.js';
 import { invalidateDeckState, deckState, listenToggleButton, isSilencingSpeakers } from './controls.js';
 import { lyricAt, createLyricFetcher } from './lyrics.js';
-import { lunarLine } from '../lunar.js';
+import { lunarDay } from '../lunar.js';
 import { parseWidgets } from './stack.js';
 import { every, emptyHider } from './helpers.js';
 
@@ -87,17 +87,25 @@ W.clock = {
     const status = o.status !== false ? h('div', 'status') : null;
     const hh = h('span', 'hh', '--'), colon = h('span', 'colon', ':'), mm = h('span', 'mm', '--'), ss = h('span', 'sec'), ap = h('span', 'ap');
     const date = o.date !== false ? h('div', 'date') : null;
-    // the lunar date and the day's 宜 / 忌, beside the date rather than under the clock: the date line leaves a long
-    // stretch of its width empty
+    // the lunar date beside the date, in the long stretch of its width that would otherwise stand empty, and the day's
+    // 宜 / 忌 on two lines of their own between it and the weather
     const dateText = date ? h('span', 'd-date') : null;
     const dateLunar = date && o.lunar !== false ? h('span', 'd-lunar') : null;
     let lunarFit = '';
     if (date) date.append(dateText, ...(dateLunar ? [dateLunar] : []));
+    // a line each, so all three of the almanac's works fit: 宜 嫁娶·订盟·交易 above 忌 诉讼·出行
+    const almanac = dateLunar ? h('div', 'almanac') : null;
+    const rowOf = (cls, label) => {
+      const row = h('div', cls, h('b', null, label), h('span', 'al-v'));
+      return row;
+    };
+    const yiRow = almanac ? rowOf('al-yi', '宜') : null, jiRow = almanac ? rowOf('al-ji', '忌') : null;
+    if (almanac) almanac.append(yiRow, jiRow);
     const wx = o.weather !== false ? wxBlock() : null;
     box.classList.toggle('clock-centered', o.align === 'center');
     box.classList.toggle('no-colon-blink', o.blinkColon === false);
-    box.append(status || '', h('div', 'clock', hh, colon, mm, ss, ap), date || '', wx || '');
-    box.style.setProperty('--tf', (0.84 - (status ? 0.1 : 0) - (date ? 0.11 : 0) - (wx ? 0.2 : 0)).toFixed(2));
+    box.append(status || '', h('div', 'clock', hh, colon, mm, ss, ap), date || '', almanac || '', wx || '');
+    box.style.setProperty('--tf', (0.84 - (status ? 0.1 : 0) - (date ? 0.11 : 0) - (almanac ? 0.08 : 0) - (wx ? 0.2 : 0)).toFixed(2));
     return {
       // without the weather line the clock must not make the panel fetch the weather
       needs: wx ? W.clock.needs : W.clock.needs.filter((k) => k !== 'weather'),
@@ -115,25 +123,21 @@ W.clock = {
           colon.classList.toggle('dim', o.blinkColon !== false && now.getSeconds() % 2 === 1);
           if (date) {
             dateText.textContent = now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
-            // once a day at most, and once more when the widget changes width: lunarLine keeps the lines it built, and a
-            // half-width clock gets the short one with the almanac on its own line
+            // once a day at most, and once more when the widget changes width: lunarDay keeps the day it built, and a
+            // clock too narrow for the lunar date beside the date puts it on a row of its own under it
             if (dateLunar) {
               const fit = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}|${box.clientWidth}`;
               if (fit !== lunarFit) {
                 lunarFit = fit;
-                // three steps, so the almanac never ends in an ellipsis: the full line beside the date, the short line
-                // beside the date, then the full line on a row of its own under the date
-                const over = () => dateLunar.clientWidth > 0 && dateLunar.scrollWidth > dateLunar.clientWidth + 1;
+                const day = lunarDay(now);
                 date.classList.remove('stack');
-                dateLunar.textContent = lunarLine(now);
-                if (over()) {
-                  dateLunar.textContent = lunarLine(now, true);
-                  if (over()) {
-                    date.classList.add('stack');
-                    dateLunar.textContent = lunarLine(now);
-                    if (over()) dateLunar.textContent = lunarLine(now, true);
-                  }
-                }
+                dateLunar.textContent = day ? `${day.date} · ${day.value}` : '';
+                if (dateLunar.clientWidth > 0 && dateLunar.scrollWidth > dateLunar.clientWidth + 1) date.classList.add('stack');
+                // the 宜 / 忌 rows carry all three works each: the whole width of the card is theirs. The space before the
+                // works is part of the text, so the row reads and copies as "宜 疗病·扫舍·除服" (CSS trims it on screen)
+                yiRow.querySelector('.al-v').textContent = day ? ` ${day.yi.join('·')}` : '';
+                jiRow.querySelector('.al-v').textContent = day ? ` ${day.ji.join('·')}` : '';
+                almanac.hidden = !day;
               }
             }
           }

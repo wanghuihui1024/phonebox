@@ -529,8 +529,8 @@ body.night #navCard, body.night #navChip { display: none; }
 .clock .ap { font-size: .2em; font-weight: 400; color: var(--muted); letter-spacing: 0; align-self: flex-end; margin: 0 0 .35em .3em; }
 .clock .ap:empty { display: none; }
 .date { display: flex; align-items: baseline; gap: clamp(5px, 1.8cqw, 12px); font-size: 15px; font-size: clamp(11px, 7.5cqh, 19px); color: #c9d1db; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* the date and, beside it, the lunar date with the day's 宜 / 忌: the date keeps its width and the almanac gives way
-   (with an ellipsis) when the widget is narrower than both */
+/* the date and, beside it, the lunar date: the date keeps its width and the lunar date gives way (with an ellipsis) when
+   the widget is narrower than both */
 .date > .d-date { flex: 0 0 auto; }
 .date > .d-lunar { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .84em; letter-spacing: .02em; }
 .date > .d-lunar:empty { display: none; }
@@ -539,6 +539,18 @@ body.night #navCard, body.night #navChip { display: none; }
    whole width (the widget adds .stack only when it measured that the line cannot sit beside the date) */
 .date.stack { flex-wrap: wrap; row-gap: 1px; }
 .date.stack > .d-lunar { flex: 1 0 100%; font-size: .76em; }
+/* the day's 宜 / 忌: a line each, under the lunar date and above the weather, so all three works of each side fit
+   (beside the date there was room for two) */
+.almanac { display: flex; flex-direction: column; margin-top: 2px; min-width: 0;
+  font-size: 12px; font-size: clamp(10px, 5.2cqh, 13.5px); line-height: 1.35; }
+.almanac[hidden] { display: none; }
+.almanac > div { display: flex; gap: .4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.almanac b { flex: 0 0 auto; font-weight: 500; letter-spacing: .02em; color: var(--muted); }
+.almanac .al-yi b { color: var(--ok); }
+.almanac .al-ji b { color: var(--err); }
+.almanac .al-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #c9d1db; }
+.w-clock.clock-centered > .almanac { align-items: center; }
+.w-clock.clock-centered > .almanac > div { justify-content: center; }
 .wx { display: flex; align-items: center; gap: 8px; margin-top: 6px; margin-top: clamp(2px, 4cqh, 14px); min-width: 0; }
 .wx-icon { font-size: 26px; font-size: clamp(18px, 13cqh, 34px); line-height: 1; }
 .wx-temp { font-size: 26px; font-size: clamp(18px, 13cqh, 34px); font-weight: 300; letter-spacing: -0.02em; }
@@ -550,7 +562,7 @@ body.night #navCard, body.night #navChip { display: none; }
 .wx-tip { margin-inline-start: 1.4em; flex: 0 1 auto; min-width: 0; max-width: 45%; text-align: start; color: var(--muted);
   font-size: 11.5px; font-size: clamp(10px, 5.4cqh, 13px); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wx-tip[hidden] { display: none; }
-@container (max-height: 80px) { .w-clock .date, .w-clock .wx-meta { display: none; } }
+@container (max-height: 80px) { .w-clock .date, .w-clock .almanac, .w-clock .wx-meta { display: none; } }
 
 /* ---------- weather & forecast ---------- */
 .w-weather { display: flex; align-items: center; padding: 0 clamp(8px, 6cqmin, 18px); }
@@ -3596,7 +3608,7 @@ body[data-theme="white"] #wallpaper::after {
 body[data-theme="white"] .page-bg-dim {
   background: rgba(255, 255, 255, var(--pb-dim, .45));
 }
-body[data-theme="white"] :is(.date, .dcf-call, .dcf-lt small, .st-row.online .st-sub) { color: var(--muted); }
+body[data-theme="white"] :is(.date, .almanac .al-v, .dcf-call, .dcf-lt small, .st-row.online .st-sub) { color: var(--muted); }
 body[data-theme="white"] .st-avatar-fallback { background: var(--card-hi); color: var(--text); }
 body[data-theme="white"] :is(.w-batteries, .w-steam, .w-steam-library, .w-ha, .w-apps, .w-docker, .w-agenda, .w-sun) .w-title {
   color: var(--muted);
